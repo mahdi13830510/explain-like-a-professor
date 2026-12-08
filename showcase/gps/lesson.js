@@ -89,7 +89,8 @@
   L.el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag);
     for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
   /** Create a 2-D plot in an <svg> with data coordinates. Returns helpers; call .layer() for redrawable groups. */
-  L.plot = (svg, { xmin, xmax, ymin, ymax, w = 720, h = 420, pad = 36, grid = true, equal = false }) => {
+  L.plot = (svg, { xmin, xmax, ymin, ymax, w = 720, h = 420, pad = 36, grid = true, equal = false, axes = true, ticks = "axis" }) => {
+    // axes: draw the x=0 / y=0 lines. ticks: "axis" (labels along the zero lines) | "edge" (bottom/left frame) | "none"
     svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
     if (equal) { const sx = (w - 2 * pad) / (xmax - xmin), sy = (h - 2 * pad) / (ymax - ymin);
       if (sx > sy) { const c = (xmin + xmax) / 2, half = (w - 2 * pad) / sy / 2; xmin = c - half; xmax = c + half; }
@@ -102,26 +103,29 @@
     // ~1 tick per 70 px horizontally, per 45 px vertically
     const step = (a, b, px) => { const r = (b - a) / Math.max(2, px), p = Math.pow(10, Math.floor(Math.log10(r))); const m = r / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; };
     const zeroInY = ymin <= 0 && ymax >= 0, zeroInX = xmin <= 0 && xmax >= 0;
-    const xLabY = zeroInY ? Math.min(h - pad + 16, Y(0) + 16) : h - pad + 16;   // x labels: under the axis, else at the bottom edge
-    const yLabX = zeroInX ? Math.max(pad - 4, X(0) - 6) : pad - 6;               // y labels: left of the axis, else at the left edge
+    const xLabY = zeroInY && ticks === "axis" ? Math.min(h - pad + 16, Y(0) + 16) : h - pad + 16;   // x labels: under the axis, else at the bottom edge
+    const yLabX = zeroInX && ticks === "axis" ? Math.max(pad - 4, X(0) - 6) : pad - 6;               // y labels: left of the axis, else at the left edge
     if (grid) {
       const sx = step(xmin, xmax, (w - 2 * pad) / 70), sy = step(ymin, ymax, (h - 2 * pad) / 45);
       for (let x = Math.ceil(xmin / sx) * sx; x <= xmax + 1e-9; x += sx) {
         L.el("line", { x1: X(x), x2: X(x), y1: Y(ymin), y2: Y(ymax), class: "svg-grid" }, base);
-        if (Math.abs(x) > 1e-9 || !zeroInX) L.el("text", { x: X(x), y: xLabY, "text-anchor": "middle", class: "svg-tick" }, base).textContent = +x.toFixed(6);
+        if (ticks !== "none" && (Math.abs(x) > 1e-9 || !zeroInX || ticks === "edge")) L.el("text", { x: X(x), y: xLabY, "text-anchor": "middle", class: "svg-tick" }, base).textContent = +x.toFixed(6);
       }
       for (let y = Math.ceil(ymin / sy) * sy; y <= ymax + 1e-9; y += sy) {
         L.el("line", { x1: X(xmin), x2: X(xmax), y1: Y(y), y2: Y(y), class: "svg-grid" }, base);
-        if (Math.abs(y) > 1e-9 || !zeroInY) L.el("text", { x: yLabX, y: Y(y) + 4, "text-anchor": "end", class: "svg-tick" }, base).textContent = +y.toFixed(6);
+        if (ticks !== "none" && (Math.abs(y) > 1e-9 || !zeroInY || ticks === "edge")) L.el("text", { x: yLabX, y: Y(y) + 4, "text-anchor": "end", class: "svg-tick" }, base).textContent = +y.toFixed(6);
       }
     }
-    if (ymin <= 0 && ymax >= 0) L.el("line", { x1: X(xmin), x2: X(xmax), y1: Y(0), y2: Y(0), class: "svg-axis" }, base);
-    if (xmin <= 0 && xmax >= 0) L.el("line", { x1: X(0), x2: X(0), y1: Y(ymin), y2: Y(ymax), class: "svg-axis" }, base);
+    if (axes && ymin <= 0 && ymax >= 0) L.el("line", { x1: X(xmin), x2: X(xmax), y1: Y(0), y2: Y(0), class: "svg-axis" }, base);
+    if (axes && xmin <= 0 && xmax >= 0) L.el("line", { x1: X(0), x2: X(0), y1: Y(ymin), y2: Y(ymax), class: "svg-axis" }, base);
     // everything drawn in data coordinates is clipped to the plot frame
     const clipId = "clip" + Math.random().toString(36).slice(2, 9);
     const defs = svg.querySelector("defs") || L.el("defs", {}, svg);
     L.el("rect", { x: pad, y: pad, width: w - 2 * pad, height: h - 2 * pad }, L.el("clipPath", { id: clipId }, defs));
     const root = L.el("g", { "clip-path": `url(#${clipId})` }, svg);
+    // keep labels readable when a wide figure is drawn small (phones): --fs enlarges SVG text up to 1.8x
+    const fit = () => { const px = svg.getBoundingClientRect().width; if (px > 0) svg.style.setProperty("--fs", Math.min(1.8, Math.max(1, 0.78 * w / px)).toFixed(3)); };
+    fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(svg);
     const P = { svg, root, X, Y, invX, invY, xmin, xmax, ymin, ymax };
     P.layer = () => { const g = L.el("g", {}, root); g.clear = () => { while (g.firstChild) g.removeChild(g.firstChild); }; return g; };
     P.unclipped = () => { const g = L.el("g", {}, svg); g.clear = () => { while (g.firstChild) g.removeChild(g.firstChild); }; return g; };
@@ -156,15 +160,97 @@
     input.addEventListener("input", run); run(); return run; };
   L.fmt = (v, d = 4) => (Math.abs(v) >= 1e5 || (Math.abs(v) < 1e-3 && v !== 0)) ? v.toExponential(2) : (+v.toFixed(d)).toString();
 
+  /* ---------- figure helpers: window.F (see references/figures.md) ---------- */
+  const F = (window.F = {});
+  /** document.getElementById shorthand */
+  F.$ = (id) => document.getElementById(id);
+  /** sign with a dead zone: -1, 0 or 1 */
+  F.sgn = (v) => (Math.abs(v) < 1e-12 ? 0 : v > 0 ? 1 : -1);
+  F.clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  /** number to a fixed number of decimals, with a true minus sign and no "-0.000" */
+  F.n = (v, d = 3) => { const r = Math.abs(v) < 0.5 * Math.pow(10, -d) ? 0 : v; return r.toFixed(d).replace("-", "\u2212"); };
+  /** set a range input's value and fire its input event (for self-tests) */
+  F.fire = (el, v) => { el.value = String(v); el.dispatchEvent(new Event("input")); };
+  /** write HTML into the element with this id (readouts); silently ignores a missing id */
+  F.set = (id, html) => { const e = F.$(id); if (e) e.innerHTML = html; };
+  /** deterministic random numbers (mulberry32): const r = F.rng(7); r() is in [0, 1) */
+  F.rng = (s) => () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  /** Segmented control: <div class="seg" id=...><button data-v="a" class="on">..</button>..</div>. Returns the initial value; box._pick(v, quiet) selects one. */
+  F.seg = (id, cb) => { const box = F.$(id), btns = [...box.querySelectorAll("button")];
+    const pick = (v, quiet) => { btns.forEach((b) => b.classList.toggle("on", b.dataset.v === v)); if (!quiet) cb(v); };
+    btns.forEach((b) => b.addEventListener("click", () => pick(b.dataset.v))); box._pick = pick;
+    return (btns.find((b) => b.classList.contains("on")) || btns[0]).dataset.v; };
+  /** SVG path "d" string through data points [[x, y], ...] using a plot P's X/Y maps (close = true appends Z) */
+  F.path = (P, pts, close) => pts.map((p, i) => (i ? "L" : "M") + P.X(p[0]).toFixed(1) + "," + P.Y(p[1]).toFixed(1)).join("") + (close ? "Z" : "");
+  /** a styled polyline / polygon through data points */
+  F.poly = (P, pts, attrs, parent) => L.el("path", Object.assign({ d: F.path(P, pts, attrs && attrs.close), fill: "none", "stroke-width": 2.2, "stroke-linejoin": "round", "stroke-linecap": "round" }, attrs || {}), parent);
+  /** ball of radius e around (cx, cy) in data coordinates: norm "inf" = square, "1" = diamond, anything else = circle */
+  F.ball = (P, norm, cx, cy, e, attrs, parent) => {
+    if (norm === "inf") return L.el("rect", Object.assign({ x: P.X(cx - e), y: P.Y(cy + e), width: P.X(cx + e) - P.X(cx - e), height: P.Y(cy - e) - P.Y(cy + e) }, attrs), parent);
+    if (norm === "1") return L.el("path", Object.assign({ d: F.path(P, [[cx + e, cy], [cx, cy + e], [cx - e, cy], [cx, cy - e]], true) }, attrs), parent);
+    return L.el("ellipse", Object.assign({ cx: P.X(cx), cy: P.Y(cy), rx: Math.abs(P.X(cx + e) - P.X(cx)), ry: Math.abs(P.Y(cy) - P.Y(cy + e)) }, attrs), parent);
+  };
+  /** text label at data coordinates (outlined in the page colour so it stays readable over lines) */
+  F.label = (P, x, y, s, color, parent, anchor) => { const t = L.el("text", { x: P.X(x), y: P.Y(y), class: "svg-lab", fill: color || L.css("--ink"), "text-anchor": anchor || "start" }, parent); t.textContent = s; return t; };
+  /** direct label at the end of a polyline (points in data coordinates), nudged off the line: use instead of a legend */
+  F.endLabel = (P, pts, s, color, parent, dx = 8, dy = 4) => { const p = pts[pts.length - 1];
+    const t = L.el("text", { x: P.X(p[0]) + dx, y: P.Y(p[1]) + dy, class: "svg-lab", fill: color || L.css("--ink") }, parent); t.textContent = s; return t; };
+  /** live value placed next to what it measures (monospace, tabular) */
+  F.val = (P, x, y, s, color, parent, anchor) => { const t = L.el("text", { x: P.X(x), y: P.Y(y), class: "svg-val", fill: color || L.css("--ink"), "text-anchor": anchor || "start" }, parent); t.textContent = s; return t; };
+  /** A draggable ring on top of the plot, also movable with the arrow keys (Shift = bigger steps).
+      h.place(x, y, color) moves it; onMove(x, y) is called while dragging and may return a constrained [x, y]. */
+  F.handle = (P, color, onMove, name) => { const h = L.el("circle", { r: 12, fill: "transparent", stroke: color, "stroke-width": 3, tabindex: 0, role: "slider", "aria-label": name || "draggable point" }, P.svg);
+    let cx = 0, cy = 0;
+    P.drag(h, (x, y) => { const r = onMove(x, y); if (r) { cx = r[0]; cy = r[1]; } else { cx = x; cy = y; } return r; });
+    h.addEventListener("keydown", (e) => { const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!k) return;
+      e.preventDefault(); const s = (e.shiftKey ? 0.1 : 0.02); const x = cx + k[0] * s * (P.xmax - P.xmin), y = cy + k[1] * s * (P.ymax - P.ymin);
+      const r = onMove(x, y); if (r) { cx = r[0]; cy = r[1]; } else { cx = x; cy = y; } });
+    h.place = (x, y, col) => { cx = x; cy = y; h.setAttribute("cx", P.X(x)); h.setAttribute("cy", P.Y(y)); h.setAttribute("aria-valuetext", `(${F.n(x, 2)}, ${F.n(y, 2)})`); if (col) h.setAttribute("stroke", col); };
+    return h; };
+  /** pointer position over the plot in data coordinates: cb(x, y) on move, cb(null) on leave */
+  F.hover = (P, cb) => { const toData = (ev) => { const pt = P.svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+      const q = pt.matrixTransform(P.svg.getScreenCTM().inverse()); return [P.invX(q.x), P.invY(q.y)]; };
+    P.svg.addEventListener("pointermove", (e) => cb(...toData(e))); P.svg.addEventListener("pointerleave", () => cb(null)); };
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  F.ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);   // cubic in-out
+  F.lerp = (a, b, t) => a + (b - a) * t;
+  /** Animate t from 0 to 1 over ms milliseconds, eased; calls step(t) every frame, then done().
+      Jumps straight to t = 1 under prefers-reduced-motion or during self-tests. Returns a cancel function. */
+  F.tween = (ms, step, done) => { let raf = 0, t0 = 0, dead = false;
+    if (reduced() || L.testing) { step(1); if (done) done(); return () => {}; }
+    const tick = (now) => { if (dead) return; if (!t0) t0 = now; const u = Math.min(1, (now - t0) / ms); step(F.ease(u)); if (u < 1) raf = requestAnimationFrame(tick); else if (done) done(); };
+    raf = requestAnimationFrame(tick); return () => { dead = true; cancelAnimationFrame(raf); }; };
+  /** Play / Step / Reset for an iterative process. opts: { play, step, reset } button ids (any may be omitted),
+      next() advances one step and returns false when finished, restart() resets the state, rate = steps per second. */
+  F.player = ({ play, step, reset }, next, restart, rate = 4) => { let timer = 0;
+    const bp = play && F.$(play), bs = step && F.$(step), br = reset && F.$(reset);
+    const stop = () => { clearInterval(timer); timer = 0; if (bp) bp.textContent = "Play"; };
+    const start = () => { if (timer) return stop(); if (bp) bp.textContent = "Pause"; timer = setInterval(() => { if (next() === false) stop(); }, 1000 / rate); };
+    if (bp) bp.addEventListener("click", start);
+    if (bs) bs.addEventListener("click", () => { stop(); next(); });
+    if (br) br.addEventListener("click", () => { stop(); restart(); });
+    return { stop, start }; };
+  /** CSS colour ("#rgb", "#rrggbb" or "rgb(...)") to [r, g, b] */
+  F.hex = (c) => { c = c.trim(); if (c[0] === "#") { if (c.length === 4) c = "#" + [...c.slice(1)].map((x) => x + x).join(""); return [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); } return (c.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map(Number); };
+  /** blend two [r, g, b] colours: t = 0 gives a, t = 1 gives b; returns an "rgb(...)" string */
+  F.mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(",")})`;
+
   /* ---------- self-tests: L.test(name, fn) — fn throws or returns false on failure ---------- */
   const tests = [];
+  L.testing = /[?&]selftest\b/.test(location.search);
   L.test = (name, fn) => tests.push([name, fn]);
   L.assert = (cond, msg) => { if (!cond) throw new Error(msg || "assertion failed"); };
   function runTests() {
-    if (!/[?&]selftest\b/.test(location.search)) return;
+    if (!L.testing) return;
     const res = tests.map(([n, f]) => { try { const r = f(); return { name: n, ok: r !== false }; } catch (e) { return { name: n, ok: false, error: String(e.message || e) }; } });
     const de = document.documentElement;
-    res.push({ name: `no horizontal page overflow at ${innerWidth}px`, ok: de.scrollWidth <= de.clientWidth + 1 });
+    const over = de.scrollWidth > de.clientWidth + 1;
+    const culprits = over ? [...document.querySelectorAll("main *")].filter((e) => !e.closest(".katex-mathml, .katex-display") && e.getBoundingClientRect().right > de.clientWidth + 1)
+      .slice(0, 3).map((e) => e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + (e.className && typeof e.className === "string" ? "." + e.className.split(" ")[0] : "")) : [];
+    res.push({ name: `no horizontal page overflow at ${innerWidth}px`, ok: !over, error: over ? "widest: " + culprits.join(", ") : undefined });
+    const sizes = [...document.querySelectorAll("figure.fig svg text, figure.widget svg text")].map((e) => e.getBoundingClientRect().height).filter((h) => h > 0).sort((a, b) => a - b);
+    const med = sizes.length ? sizes[Math.floor(sizes.length / 2)] : 99;
+    res.push({ name: `figure text readable at ${innerWidth}px`, ok: true, warn: med < 9 ? `median SVG label height ${med.toFixed(1)}px: consider a narrow layout or larger labels` : undefined });
     res.push({ name: "math rendered", ok: !document.querySelector(".katex-error") && (!!document.querySelector(".katex") || !/\$/.test(document.querySelector("main")?.textContent || "")) });
     const box = document.getElementById("__selftest"); if (box) box.textContent = JSON.stringify(res);
   }
