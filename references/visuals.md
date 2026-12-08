@@ -1,5 +1,7 @@
 # Visuals: Making the Idea Visible
 
+(For interactive HTML figures, `figures.md` is the main standard: how many figures, interaction, labels, captions. This file covers choosing and rendering plots, animations and diagrams with real tools.)
+
 A good visual shows something the text can't: motion, shape, the relationship between many numbers at once. Choose the visual from the concept, generate it for real when the tools exist, check it, and refer to it precisely in the prose ("in the second panel, notice the blue arrow never leaves its line").
 
 ## Choosing the visual
@@ -44,7 +46,9 @@ If you cannot render, write: "Here's a Manim scene for this. I haven't rendered 
 
 - One idea per figure; several panels only for before/after or method comparisons.
 - Label axes with quantities *and units*; title states what the figure shows, not its type.
-- Consistent colour roles across a lesson (e.g., original vector = blue, projection = orange, residual = green). Say them in the prose.
+- **Label curves and objects directly** (`ax.annotate` / `ax.text` at the end of each line, in its colour) instead of a legend box. A reader shouldn't have to match colours against a key.
+- Consistent colour roles across a lesson (e.g., original vector = blue, projection = orange, residual = green). Introduce them by using them in the prose.
+- **Captions are one or two sentences** saying what to notice, never a list of what each colour or line style is. See `figures.md` for the full standard, which applies to static figures too.
 - Use colour-blind-safe palettes (matplotlib `tab10`, viridis); don't encode meaning by red/green alone.
 - Equal aspect ratio for geometry (`ax.set_aspect('equal')`) so right angles look right.
 - Log scales for errors and convergence; say so in the text.
@@ -60,10 +64,13 @@ a = np.array([3.0, 1.0]); b = np.array([1.0, 2.0])
 proj = (a @ b) / (a @ a) * a          # projection of b onto a
 res = b - proj                         # the component orthogonal to a
 fig, ax = plt.subplots(figsize=(5, 5))
-for v, c, lab in [(a, 'tab:blue', 'a'), (b, 'tab:purple', 'b'), (proj, 'tab:orange', 'proj_a(b)')]:
-    ax.quiver(0, 0, *v, angles='xy', scale_units='xy', scale=1, color=c, label=lab)
-ax.quiver(*proj, *res, angles='xy', scale_units='xy', scale=1, color='tab:green', label='b − proj')
-ax.set_xlim(-0.5, 3.5); ax.set_ylim(-0.5, 3.5); ax.set_aspect('equal'); ax.grid(alpha=.3); ax.legend()
+for v, c, lab, at, off in [(a, '#0072B2', 'a', a, (6, 4)), (b, '#555555', 'b', b, (6, 4)), (proj, '#D55E00', 'projection', proj / 2, (2, -16))]:
+    ax.quiver(0, 0, *v, angles='xy', scale_units='xy', scale=1, color=c)
+    ax.annotate(lab, at, xytext=off, textcoords='offset points', color=c, fontweight='bold')   # label beside the arrow, no legend
+ax.quiver(*proj, *res, angles='xy', scale_units='xy', scale=1, color='#009E73')
+ax.annotate('residual', proj + res / 2, xytext=(6, 0), textcoords='offset points', color='#009E73', fontweight='bold')
+ax.set_xlim(-0.5, 3.5); ax.set_ylim(-0.5, 3.5); ax.set_aspect('equal'); ax.grid(alpha=.25)
+for side in ('top', 'right'): ax.spines[side].set_visible(False)
 ax.set_title('Removing the part of b that lies along a'); fig.savefig('projection.png', dpi=150, bbox_inches='tight')
 ```
 
