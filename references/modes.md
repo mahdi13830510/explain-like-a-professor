@@ -37,7 +37,7 @@ Notes the student can copy into a notebook or Obsidian. Dense, organised, precis
 **Common mistakes**
 ```
 
-Use LaTeX if the user's notes app renders it or they ask; otherwise Unicode math. Diagrams as ASCII if useful.
+Use LaTeX if the user's notes app renders it or they ask; otherwise Unicode math. Diagrams as Mermaid or rendered images, not ASCII art. Notes are written about the subject, not about the lecture they came from.
 
 ## Research mode
 
