@@ -46,3 +46,5 @@ A paper is a special case: there, the student is studying a specific contributio
 ## Self-check
 
 Search your draft for `slide`, `page`, `lecture`, `notes`, `document`, `material`, `provided`, `line \d`. Each hit in the body text is almost always a sentence to rewrite so that it talks about the idea. `scripts/lint_prose.py` flags these automatically.
+
+A full worked case (slides in, lesson out, with the v1 failure beside it) is in `examples/from-slides.md`.
