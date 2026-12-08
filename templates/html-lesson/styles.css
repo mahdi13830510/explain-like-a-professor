@@ -171,10 +171,10 @@ button.btn:disabled { opacity: .35; cursor: default; }
 /* SVG primitives */
 .svg-axis { stroke: var(--faint); stroke-width: 1; }
 .svg-grid { stroke: var(--rule); stroke-width: 1; }
-.svg-tick { font: 500 12px var(--sans); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; stroke-linejoin: round; }
+.svg-tick { font: 500 calc(12px * var(--fs, 1)) var(--sans); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; stroke-linejoin: round; }
 .svg-tick:not([fill]) { fill: var(--faint); }
-.svg-lab { font: 600 14px var(--sans); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
-.svg-val { font: 600 13px var(--mono); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.svg-lab { font: 600 calc(14px * var(--fs, 1)) var(--sans); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.svg-val { font: 600 calc(13px * var(--fs, 1)) var(--mono); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
 .handle { cursor: grab; transition: r .12s var(--ease); } .handle:hover { r: 14; } .handle:active { cursor: grabbing; }
 .handle:focus { outline: none; } .handle:focus-visible { stroke-width: 4; stroke-dasharray: 3 2; }
 .dg-box { fill: var(--surface); stroke: var(--rule-strong); stroke-width: 1.25; }
