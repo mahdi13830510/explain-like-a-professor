@@ -64,12 +64,14 @@ Each one was built with Explain Like a Professor, verified in a headless browser
 
 - **Problem first.** Every lesson starts by making the *problem* understandable: what we want, why the obvious approach fails, what a solution must satisfy. The concept then arrives as the answer.
 - **Component by component.** It maps every idea the topic depends on and teaches each one individually (problem → picture → mechanism → definition → derivation → example) before combining them. Nothing is name-dropped.
+- **Teaches the subject, not your slides.** Give it lecture slides, notes, a paper or code and it uses them to decide what to cover and which notation to use, then explains the ideas themselves. It doesn't narrate the material ("as slide 20 shows…").
+- **Written like a good book.** The voice is modelled on 3Blue1Brown, Veritasium, Feynman and the best professor-authors. It never assumes you know a term it hasn't taught, picks examples that actually show something, and avoids the stock phrases of machine-written text. A linter catches the obvious tells.
 - **Every equation earned.** Each symbol is defined with its shape and units. The lesson says why the formula has *this* form and derives every step with its justification. No "after some algebra".
 - **Your format, made exceptional.** It asks how you want to learn and builds that:
 
   | Format | What you get |
   |---|---|
-  | 🌐 **Interactive HTML** | a course-quality page: live widgets, step-by-step derivations, KaTeX math, light and dark themes, works on phones |
+  | 🌐 **Interactive HTML** | a book page with live figures: roughly one interactive figure per idea, dragged and scrubbed directly, labels on the drawing instead of legends, step-by-step derivations, KaTeX math, light and dark themes, works on phones |
   | 📄 **PDF** | a typeset textbook chapter: numbered definitions, full derivations, figures, exercises |
   | 🎞️ **Slides** | a complete lecture, one idea per slide, with progressive build-ups |
   | 📓 **Jupyter notebook** | a computational lab: explanations, derivations, runnable experiments |
@@ -77,7 +79,7 @@ Each one was built with Explain Like a Professor, verified in a headless browser
   | 🎬 **Animation** | Manim or matplotlib animations of transformations unfolding |
   | 💬 **Chat** | the full lesson inline, with figures |
 
-- **Verified, not just generated.** HTML lessons are loaded in a headless browser before you see them. It checks for JavaScript errors, broken math and widgets that don't respond, and looks at screenshots. PDFs and slides are rendered and inspected; notebooks are executed. Nothing is ever described as rendered when it wasn't.
+- **Verified, not just generated.** HTML lessons are loaded in a headless browser before you see them. It checks for JavaScript errors, broken math and widgets that don't respond, lints the prose and figures, and looks at screenshots. PDFs and slides are rendered and inspected; notebooks are executed. Nothing is ever described as rendered when it wasn't.
 - **Honest.** No invented statistics, anecdotes or citations. In paper mode it separates theorem, experiment, author claim, and its own interpretation.
 - **Depth over breadth.** Big topics are split into complete parts with a roadmap instead of being compressed.
 
@@ -149,7 +151,7 @@ These are chosen automatically from how you ask; you can also name one.
 | [TCP congestion control](tests/sessions/tcp-congestion-control.md) | chat | an unknown bottleneck and the 1986 congestion collapse |
 | [A research paper: FedMuon](showcase/fedmuon-part1.md) | chat + figures | why averaging normalized updates finds a median, not the optimum |
 
-The chat lessons were written by fresh Claude instances that had only this skill, and were scored against a 13-criterion [rubric](tests/rubric.md).
+The chat lessons were written by fresh Claude instances that had only this skill, and were scored against the [rubric](tests/rubric.md) (13 criteria at the time; it now has 20).
 
 ## How it's built
 
@@ -158,7 +160,10 @@ explain-like-a-professor/
 ├── SKILL.md                     core method: problem → format → component map → teach each → assemble → verify
 ├── references/                  loaded only when needed (progressive disclosure)
 │   ├── formats.md               HTML / PDF / slides / notebook / simulation / animation: standards and QA
-│   ├── voice.md                 sounding like a teacher; anti-compression rules
+│   ├── voice.md                 writing like a good book: no assumed knowledge, examples that show something, machine-writing tells
+│   ├── voice-models.md          how 3Blue1Brown, Veritasium, Feynman and great professor-authors write, distilled
+│   ├── source-material.md       using the student's slides, notes, papers and code without narrating them
+│   ├── figures.md               interactive figures: how many, smooth interaction, labels not legends, captions
 │   ├── visuals.md               choosing, generating and verifying plots, animations, diagrams
 │   ├── math-teaching.md         component protocol, equation protocol, worked component chains
 │   ├── philosophy.md            lesson design; what the best explainers do
@@ -168,8 +173,9 @@ explain-like-a-professor/
 │   ├── implementation.md        theory → code that mirrors the math
 │   ├── assessment.md            checks, mistake repair, retrieval and spacing
 │   └── modes.md                 output shape for every mode
-├── templates/html-lesson/       design system v2 + runtime (figure cards, TOC, KaTeX, step-by-step derivations, SVG plotting, figure helpers, self-tests)
-├── scripts/check_html.py        headless-browser verification: JS errors, math, widget self-tests, overflow, screenshots
+├── templates/html-lesson/       design system v3 + runtime (book typography, quiet figures, TOC, KaTeX, step-by-step derivations, SVG plotting, handles, tweens, play/step, self-tests)
+├── scripts/check_html.py        headless-browser verification: JS errors, math, widget self-tests, overflow, screenshots, prose lint
+├── scripts/lint_prose.py        flags references to slides/notes, machine-writing tells, too few figures, legend-style captions
 ├── examples/                    style-calibration sessions
 ├── showcase/                    finished lessons
 └── tests/                       rubric, generated lessons, evaluation report
