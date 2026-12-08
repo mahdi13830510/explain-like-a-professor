@@ -123,6 +123,9 @@
     const defs = svg.querySelector("defs") || L.el("defs", {}, svg);
     L.el("rect", { x: pad, y: pad, width: w - 2 * pad, height: h - 2 * pad }, L.el("clipPath", { id: clipId }, defs));
     const root = L.el("g", { "clip-path": `url(#${clipId})` }, svg);
+    // keep labels readable when a wide figure is drawn small (phones): --fs enlarges SVG text up to 1.8x
+    const fit = () => { const px = svg.getBoundingClientRect().width; if (px > 0) svg.style.setProperty("--fs", Math.min(1.8, Math.max(1, 0.78 * w / px)).toFixed(3)); };
+    fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(svg);
     const P = { svg, root, X, Y, invX, invY, xmin, xmax, ymin, ymax };
     P.layer = () => { const g = L.el("g", {}, root); g.clear = () => { while (g.firstChild) g.removeChild(g.firstChild); }; return g; };
     P.unclipped = () => { const g = L.el("g", {}, svg); g.clear = () => { while (g.firstChild) g.removeChild(g.firstChild); }; return g; };
