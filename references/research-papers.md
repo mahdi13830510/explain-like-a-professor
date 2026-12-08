@@ -19,15 +19,23 @@ Throughout the lesson, make the epistemic status visible. Use plain phrases, not
 - **Your interpretation**: "My reading is…" / "One concern I'd raise…".
 - **Formal guarantee vs. intuition**: "Theorem 3 guarantees X under A1–A2" is different from "the authors explain this as Y (Section 5.2 discussion)". Keep the two apart.
 
-**Cite the exact location.** Every important claim about the paper names its source: Theorem 2, Lemma 12, Eq. (3), Algorithm 1 line 9, Section 7.2, Figure 2, Appendix D. If you can't point to one, the claim is either background, your interpretation, or something you need to check.
+**Know the exact location, and keep it quiet.** Every important claim about the paper must be traceable to its source: Theorem 2, Lemma 12, Eq. (3), Algorithm 1, Section 7.2, Figure 2, Appendix D. If you can't point to one, the claim is background, your interpretation, or something you need to check.
+
+But the lesson is about the ideas, not a guided tour of the PDF. Put the location in a small tag (`<span class="src">Thm 2</span>` in HTML) or a short parenthesis at the end of the sentence, and let the sentence itself explain the mathematics:
+
+> ✗ "In Section 4.2, the authors show in Lemma 3 that, as stated in Eq. (7), the drift term is bounded. Then in Theorem 2 (Section 5) they combine Lemma 3 with Assumption 2…"
+>
+> ✓ "The drift can't grow without limit: each client takes only K local steps, and each step moves it by at most η·G, so it ends up at most KηG away from where it started (Lemma 3)."
+
+Name a theorem in the prose only when the student needs to find it or will refer to it later ("this is the paper's main result, Theorem 2, and the rest of the lesson builds toward it"). The same rule applies even more strongly to lecture slides and notes: see `source-material.md`.
 
 **Never attribute your interpretation to the authors.** If the paper doesn't say it, it's yours: label it as such, even when it seems obvious. Equally, when the paper *does* say something, quote or closely paraphrase it rather than restating it in stronger terms than the paper uses.
 
 **Fill gaps visibly.** If the paper's proof skips a step, write it out and say "the paper skips this; here is the step." If a typeset formula is ambiguous (garbled extraction, undefined symbol), say so and state which reading you use and why.
 
-## The researcher's perspective (end of every major section)
+## The researcher's perspective
 
-After each major section of a paper lesson, add a short "researcher's view" that covers:
+In each major part of a paper lesson, in the prose (a short paragraph is usually right; a boxed "researcher's view" after every section turns into ritual), cover:
 
 - **Why it matters for the paper**: which theorem, algorithm step or experiment depends on this concept.
 - **What if an assumption is violated**: which assumption is load-bearing, and a concrete case where it fails (a counterexample or a regime: heavy-tailed noise, non-smooth losses, partial participation, ill-conditioned matrices), plus what goes wrong.
@@ -44,7 +52,7 @@ The goal is a student who can reproduce the paper's reasoning and critically eva
 4. **Prior work and its limitation**: the specific gap this paper targets. Be fair to prior work.
 5. **The central idea, intuitively.** One paragraph a smart non-specialist could follow. What's the one observation the whole paper rests on?
 6. **The method, step by step.** Follow data/tensors through the pipeline with shapes; use a small concrete instance.
-7. **Key equations, derived.** Not just restated: show where each comes from, what each term does, and why it's shaped that way. If the paper skips steps, fill them in and say you did.
+7. **Key equations, derived.** Not just restated: show where each comes from, what each term does, and why it's shaped that way. If the paper skips steps, fill them in (a brief "the paper skips this step" is enough).
 8. **Assumptions and guarantees.** What must hold for the theory to apply? Do the experiments satisfy those assumptions?
 9. **Experiments and results.** What was measured, against which baselines, on what data, with what variance. Are the comparisons fair (tuning budget, model size, compute)? Read the numbers critically: effect sizes, error bars, number of seeds.
 10. **Ablations.** What each ablation removes and what the change tells us about *which part* of the method matters. Note missing ablations that would have been informative.
