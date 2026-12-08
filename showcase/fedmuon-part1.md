@@ -23,7 +23,7 @@ f(x) = (1/n) · Σᵢ fᵢ(x)        average of the client losses; i = 1..n
 
 Its minimizer x* is the model we're after. Nobody can evaluate f directly, because that would need all the data in one place. Each client can only evaluate its own fᵢ and its gradient ∇fᵢ.
 
-The cost model drives everything. Computing gradients on a client is cheap. **Communication** is expensive: sending a model with millions of parameters to and from many devices over slow links. A training algorithm is therefore judged by how many *rounds* of communication it needs.
+The cost model drives everything. Computing gradients on a client is cheap. Communication is expensive: sending a model with millions of parameters to and from many devices over slow links. A training algorithm is therefore judged by how many *rounds* of communication it needs.
 
 The standard algorithm is **FedAvg** (local SGD). One round looks like this:
 
@@ -43,7 +43,7 @@ xʳ⁺¹ = (1/n) Σᵢ ( xʳ − η·∇fᵢ(xʳ) )         each client takes on
      = xʳ − η · ∇f(xʳ)                       gradient of an average = average of gradients (linearity)
 ```
 
-With one local step, FedAvg is *exactly* gradient descent on the global objective. The algebra worked because each client's step is a **linear** function of its gradient: the average of the steps equals the step on the average gradient. Hold on to that. Everything in this lesson comes from what happens when a client's step is *not* a linear function of its gradient.
+With one local step, FedAvg is *exactly* gradient descent on the global objective. The algebra worked because each client's step is a *linear* function of its gradient: the average of the steps equals the step on the average gradient. Hold on to that. Everything in this lesson comes from what happens when a client's step is *not* a linear function of its gradient.
 
 With K > 1 there is already a small crack. After its first local step, client i is no longer at xʳ, so later gradients are evaluated at different points on different clients. When client losses differ, this causes a bias called **client drift**. It's the problem SCAFFOLD solved, and we'll build it properly in Part 2. For now, note one property of drift: it shrinks as the step size η shrinks or as K approaches 1. We'll soon meet a bias that has neither escape.
 
@@ -75,7 +75,7 @@ The norm you put on the ball decides the optimizer:
 - Max-norm ball (a cube) → per-coordinate sign descent, which is what Adam approximates.
 - For weight matrices, the **spectral norm** ball → Muon. Its LMO is −UVᵀ from the SVD of the momentum: keep the singular *directions* of the update and set every singular *value* to 1. That's Part 3.
 
-Every member of the family shares the property that matters here: **lmo is not linear.** Doubling g doesn't change lmo(g) at all. And in general
+Every member of the family shares the property that matters here: lmo is not linear. Doubling g doesn't change lmo(g) at all. And in general
 
 ```
 (1/n) Σᵢ lmo(gᵢ)  ≠  lmo( (1/n) Σᵢ gᵢ )        averaging and normalizing don't commute
@@ -105,13 +105,13 @@ The global optimum is where the *averaged* gradient vanishes:
 
 That's what the true optimum should be: client 3 is far away, so it pulls hard.
 
-Now run FedAvg with **normalized** local steps, starting with K = 1 to isolate the effect. Each client's step is −η·sign(x − cᵢ), and the server averages them:
+Now run FedAvg with *normalized* local steps, starting with K = 1 to isolate the effect. Each client's step is −η·sign(x − cᵢ), and the server averages them:
 
 ```
 xʳ⁺¹ = xʳ − η · (1/3) Σᵢ sign(xʳ − cᵢ)
 ```
 
-Look at what the average of signs computes. Each client contributes exactly +1 or −1 regardless of how far away its optimum is. Client 3, which sits 9 units from x = 1, has exactly the same say as client 2, which sits 0 units away. The server is no longer averaging *forces*. It's counting **votes**.
+Look at what the average of signs computes. Each client contributes exactly +1 or −1 regardless of how far away its optimum is. Client 3, which sits 9 units from x = 1, has exactly the same say as client 2, which sits 0 units away. The server is no longer averaging *forces*. It's counting *votes*.
 
 Where do the votes balance? Call the point x̂:
 
@@ -127,9 +127,9 @@ The method converges to the median, 1, not the mean, 3.67. That's a different po
 
 I ran the full algorithm (K = 5 local steps, three step sizes η = 0.1, 0.01, 0.001). Local SGD ends at 3.6667 every time; local normalized steps end at 1.0000 every time. Nothing about the global loss (the black curve in the top panel) is minimized at 1. The global loss there is f(1) = 13.5, against f(3.67) = 10.2 at the true optimum.
 
-Here is the general principle, which is my framing of the paper's argument. **Normalizing each client's step before averaging turns a weighted average into a vote.** Gradient averaging finds the point where the clients' *forces* balance. Normalized averaging finds a point where their *directions* balance, and in one dimension that's the median.
+Here is the general principle, which is my framing of the paper's argument. Normalizing each client's step before averaging turns a weighted average into a vote. Gradient averaging finds the point where the clients' *forces* balance. Normalized averaging finds a point where their *directions* balance, and in one dimension that's the median.
 
-The FedMuon paper (Takezawa et al., their Theorem 1) proves the failure with an even smaller example. It uses two clients with optima 0 and −a, local Muon in one dimension (which reduces to momentum sign descent), and a start at x = −a/4. The two clients always vote in opposite directions, so the averaged update is exactly zero and **the server never moves**. With two clients, the "median" is the entire interval between them, so every point between the two optima is a fixed point. Their start has a nonzero global gradient, and they prove it stays nonzero forever. Momentum doesn't rescue it. Each client's momentum is still a scalar fed into a sign.
+The FedMuon paper (Takezawa et al., their Theorem 1) proves the failure with an even smaller example. It uses two clients with optima 0 and −a, local Muon in one dimension (which reduces to momentum sign descent), and a start at x = −a/4. The two clients always vote in opposite directions, so the averaged update is exactly zero and the server never moves. With two clients, the "median" is the entire interval between them, so every point between the two optima is a fixed point. Their start has a nonzero global gradient, and they prove it stays nonzero forever. Momentum doesn't rescue it. Each client's momentum is still a scalar fed into a sign.
 
 ### The same thing in two dimensions: the geometric median
 
@@ -141,7 +141,7 @@ fᵢ(x) = ½ ‖x − cᵢ‖²,   c = (0,0), (1,0.2), (0.4,1), (6,5)
 normalized local step:   −(x − cᵢ)/‖x − cᵢ‖      a unit vector pointing from x toward cᵢ
 ```
 
-The global optimum is again the mean of the cᵢ, at (1.85, 1.55). The normalized server update averages **unit vectors** pointing toward each client's optimum. It stops where those unit vectors sum to zero:
+The global optimum is again the mean of the cᵢ, at (1.85, 1.55). The normalized server update averages unit vectors pointing toward each client's optimum. It stops where those unit vectors sum to zero:
 
 ```
 Σᵢ (x − cᵢ)/‖x − cᵢ‖ = 0
@@ -180,7 +180,7 @@ We can now state precisely what FedMuon must do, which is the best way to unders
 The diagnosis tells us where the fix must act. The damage is done the moment each client feeds its *own* gradient (or momentum) into the LMO. If every client could instead feed in an estimate of the *global* gradient, then every client would compute nearly the same normalized direction. The average of nearly identical directions is just that direction, and the vote becomes unanimous. So we need two ingredients:
 
 - a way for each client to cheaply estimate the global gradient during its local steps, without extra communication per step;
-- applying the correction **before** the normalization, not after.
+- applying the correction *before* the normalization, not after.
 
 **Preview (not yet the explanation).** FedMuon gives each client a stored correction, Cᵢ, its own momentum from the previous round. The server keeps C, the average of those. Each local step then normalizes Mᵢ − Cᵢ + C instead of Mᵢ: "my current momentum, minus my usual bias, plus the consensus". That is the control-variate idea from SCAFFOLD, placed inside the LMO. Part 2 builds control variates from first principles, derives why that expression estimates the global momentum, and reruns the experiments above to show the median turning back into the mean.
 
