@@ -35,8 +35,8 @@ Pick the best path that exists; don't install packages without the user's go-ahe
 
 **Start from the template** in `templates/html-lesson/`. Copy it to the lesson folder and fill it in:
 - `index.html` holds the lesson text, blocks and figures;
-- `styles.css` is the design system: paper/ink palette, light and dark themes, a sans reading face (Inter, with JetBrains Mono for numbers), figure cards, labelled teaching blocks;
-- `lesson.js` provides the runtime: TOC with scrollspy, progress bar, theme toggle, KaTeX rendering, step-by-step derivations, SVG plotting helpers, draggable handles, self-tests, and the `F.*` figure helpers (below);
+- `styles.css` is the design system: a book page with live figures. Serif reading face (Source Serif 4) at a ~40rem measure, Inter for figures and interface, JetBrains Mono for numbers; a colour-blind-safe role palette; light and dark themes; quiet figure frames; visible keyboard focus;
+- `lesson.js` provides the runtime: TOC with scrollspy, progress bar, theme toggle, KaTeX rendering, step-by-step derivations, SVG plotting helpers, self-tests, and the `F.*` figure helpers (below): keyboard-accessible handles, direct labels, eased tweens, a play/step loop;
 - `widgets.js` holds this lesson's interactive figures (the template ships one small working example with a self-test).
 
 ```
@@ -47,49 +47,50 @@ lessons/<topic-slug>/
 
 Keep it **self-contained** with relative paths. Only KaTeX and fonts come from a CDN; they're pinned, and the lesson degrades gracefully without fonts. For offline use, vendor KaTeX into `assets/` (download `katex@0.16.11` dist and repoint the three tags).
 
-**Teaching structure (non-negotiable):** the page contains the *whole* lesson. One `<h2>` per major component, prose that carries the reasoning, then:
-- `.block.def` for formal definitions;
-- `.block.key` for the one idea to remember;
-- `.block.example` for worked examples;
-- `.block.warn` for misconceptions;
-- `.derivation[data-stepwise]` for derivations, one transformation per row with its reason, revealed step by step;
-- `<figure class="widget">` placed exactly where the idea needs it;
-- `.check` checkpoint questions with `<details>` answers **at the end of every major section** (predict, derive, find the flaw, compute), plus a final set at the end;
-- `.block.research` for the researcher's view that closes each major section (why it matters, violated assumptions, limits, connections);
-- `<span class="status">Theorem 2</span>`-style tags (Definition, Assumption, Lemma, Theorem, Heuristic, Empirical, My interpretation) on statements whose status matters.
+**Teaching structure.** The page contains the *whole* lesson. One `<h2>` per major idea, prose that carries the reasoning, and figures wherever an idea can be seen. The other blocks are accents to use when they help, not a skeleton to fill in every section:
+- `<figure class="fig">`: an interactive figure (see below), **about one per idea, 8–15 per lesson part**;
+- `<figure class="static">`: a diagram that doesn't move;
+- `.derivation[data-stepwise]`: one transformation per row with its reason, revealed step by step;
+- `.eq` with a `.gloss`: a key equation and one line reading it aloud;
+- `.block.def`: a formal definition, once the idea is already understood;
+- `.block.key`: at most one per section, the sentence to remember;
+- `.block.warn`: a misconception, confronted;
+- `.check` with `<details>`: a question where a good one exists (predict, derive, find the flaw, compute);
+- `.src`: a small source tag for paper lessons ("Thm 2"); add `.margin` to float it into the right margin on wide screens;
+- `.status`: a statement-type tag, for paper lessons and proofs where the distinction carries weight.
 
-A beautiful page with shallow text is a failure.
+A beautiful page with shallow text is a failure. So is a page where every section has the same seven boxes.
 
-**Visual first (v2 design).** Open each major section with a figure, aim for roughly one figure per idea, and keep the text around it short: the figure carries the idea, the prose names it and gives the reasoning.
-- **`.block.plain`** ("In plain words", amber) restates each formal result with no notation, right after the `.block.def` or theorem it explains.
-- **Define notation at first use**, in the sentence where the symbol appears. A `.eq` card (`<div class="eq">$$…$$<p class="gloss">…</p></div>`) shows a key equation with a one-line reading of it.
-- **One colour = one role per lesson.** Pick the roles once (`--blue --red --amber --purple --green --teal`, each with a `-bg` tint), declare them in a `.keyrow` under the hero, and keep them in every figure, stat tile and `.c-blue`-style coloured word. Do not reuse a colour for a second meaning.
-- **Figure card anatomy** (`<figure class="widget split">`):
-  - `.fig-stage` (add `.sq` for a square picture) holding the `<svg>`;
-  - `.fig-side` holding, in order, `.fig-kicker` ("Figure 3 · interactive"), `.fig-title`, the controls, `.stats`, and `ol.try`;
-  - controls are `.ctl` with `<label>name <output for="id"></output><input type="range" id="id">` and `.seg` segmented controls (`<div class="seg" id=…><button data-v="a" class="on">…</button></div>`, wired with `F.seg`);
-  - `.stats` holds `.stat` tiles (`<div class="stat blue"><span>label</span><b id="…">–</b><small>what it means</small></div>`). Use tiles for readouts, written with `F.set`, instead of long readout strings;
-  - `ol.try` is a short numbered list of "try this" steps; each says what to do and what to notice;
-  - a `<figcaption>` says what is drawn, what each colour is, and whether the example is real or an illustrative toy.
-- **Static diagrams:** `<figure class="static">` with an inline `<svg>` built from `.dg-box` (rounded boxes), `.dg-t` (title), `.dg-s` (subtitle) and `.dg-h` (small heading).
-- Also available: `.tablewrap` around a `<table>` (`td.n` for numbers), `.roadmap` for the lesson map, `.status` tags.
+**Figure anatomy** (full standard: `figures.md`):
 
-**Figure helpers `F.*`** (in `lesson.js`, on top of `L.*`): `F.$` (getElementById), `F.sgn`, `F.clamp`, `F.n(v, d)` (fixed decimals, true minus sign), `F.fire(input, v)` (set a slider and fire it, for self-tests), `F.set(id, html)` (fill a stat tile), `F.rng(seed)` (deterministic random numbers), `F.seg(id, cb)` (segmented control), `F.path` / `F.poly` (polylines in data coordinates), `F.ball(P, norm, cx, cy, e, attrs)` (circle, square or diamond), `F.label` (haloed text in data coordinates), `F.handle(P, color, onMove)` (draggable ring), `F.hex` / `F.mix` (blend theme colours, e.g. for heat maps).
+```html
+<figure class="fig" id="w-proj">
+  <div class="fig-stage sq"><svg role="img" aria-label="…"></svg></div>   <!-- the drawing; .sq for square pictures -->
+  <div class="fig-bar">                                                     <!-- optional: controls in one row -->
+    <label class="ctl">learning rate <input type="range" id="w-lr" …><output for="w-lr"></output></label>
+    <div class="seg" id="w-mode"><button data-v="a" class="on">SGD</button><button data-v="b">Momentum</button></div>
+    <span class="btnrow"><button class="btn" id="w-play">Play</button><button class="btn ghost" id="w-step">Step</button></span>
+    <span class="readouts"><span class="blue">loss <b id="w-loss">–</b></span></span>   <!-- only for values with no place in the drawing -->
+  </div>
+  <figcaption>One or two sentences: what to do, what to notice. Never a description of the legend.</figcaption>
+</figure>
+```
+
+- Label objects **on the drawing** (`F.label`, `F.endLabel`) and put live values **next to what they measure** (`F.val`). No legends, no side panel, no figure title or kicker, no "try this" list, no stat tiles with explanatory sentences.
+- Introduce colours in the prose by using them (`<span class="c-blue">vector a</span>`) and keep one role per colour across the lesson. There is no separate colour-key row.
+- `.fig-row` puts two linked views side by side (they stack on phones).
+- Static diagrams use `<figure class="static"><div class="fig-stage"><svg>…</svg></div>` with `.dg-box`, `.dg-t`, `.dg-s`, `.dg-h`.
+- Also available: `.tablewrap` around a `<table>` (`td.n` for numbers), `.roadmap` for the lesson map.
+
+**Figure helpers `F.*`** (in `lesson.js`, on top of `L.*`):
+- drawing: `F.path` / `F.poly` (polylines in data coordinates), `F.ball(P, norm, cx, cy, e, attrs)` (circle, square or diamond), `F.label` (haloed text), `F.endLabel(P, pts, text, color)` (label at the end of a curve, instead of a legend), `F.val` (a live number beside what it measures), `F.hex` / `F.mix` (blend theme colours);
+- interaction: `F.handle(P, color, onMove, name)` (draggable ring, also moves with arrow keys), `F.hover(P, cb)` (pointer position in data coordinates), `F.seg(id, cb)` (segmented control), `L.slider(input, cb, fmt)`;
+- motion: `F.tween(ms, step, done)` (eased animation from t = 0 to 1; instant under reduced motion and in self-tests), `F.player({play, step, reset}, next, restart, rate)` (Play/Pause/Step/Reset for iterative processes), `F.ease`, `F.lerp`;
+- utilities: `F.$`, `F.set(id, html)`, `F.n(v, d)` (fixed decimals, true minus sign), `F.clamp`, `F.sgn`, `F.rng(seed)` (deterministic random numbers), `F.fire(input, v)` (drive a slider in a self-test).
 
 **Multi-part lessons.** When a topic needs several pages, share one `styles.css` and one `lesson.js`, and give each part its own `partN.html` and `partN.js` (loaded after `lesson.js`; put helpers shared by several parts in a `fig.js` that loads between them). Add the `.pn` navigation in the topbar (`<span class="pn"><a href="index.html">Overview</a><a class="here" href="part1.html">Part 1</a>…</span>`) and state in each part's `.roadmap` what the other parts cover. An optional overview `index.html` can use `.partcards` (one linked card per part) and `.lanes` / `a.node` (a map of "what failed, what fixed it"). Run the checker on every part page.
 
-**Interactivity that teaches.** Every widget lets the learner change a cause and watch the effect, and its caption says what to try and what to notice. Patterns worth building:
-
-| Concept | Widget |
-|---|---|
-| derivative / limit | drag a point; a slider shrinks h; the secant visibly becomes the tangent; a table of difference quotients updates live |
-| projection, Gram–Schmidt | drag two vectors; projection, residual and right angle update; step through Gram–Schmidt one subtraction at a time |
-| matrix as transformation | edit the 2×2 entries or drag the basis vectors; the grid and a shape transform, animated from identity |
-| eigenvectors | rotate a probe vector; highlight when Av ∥ v; show the eigen-directions |
-| SVD | sliders for σ₁, σ₂ and the two angles; watch circle → rotate → stretch → rotate |
-| gradient descent | contour plot; set start point and learning rate; animate iterates; show divergence past 2/λ_max |
-| distributions | parameter sliders reshape the density; sample and histogram live |
-| algorithms | step / play / reset through every operation, with the state table updating |
+**Interactivity that teaches.** Every figure lets the learner change a cause and watch the effect, and the effect is the idea. Prefer dragging the object itself to sliders for its coordinates; animate between discrete states; give processes Play/Step. `figures.md` has the patterns by topic.
 
 **Plot helper options.** `L.plot(svg, {xmin, xmax, ymin, ymax, w, h, equal, grid, axes, ticks})`:
 - `equal: true` gives true aspect ratio for geometry;
@@ -113,11 +114,12 @@ Pin exact versions from a CDN (cdn.jsdelivr.net/npm/pkg@x.y.z).
 **Animations.** Show transformations *progressively* (identity → final, with easing, a replay button), not just the end state. Use `requestAnimationFrame` with `t ∈ [0,1]` interpolation, and respect `prefers-reduced-motion`. Embed rendered Manim output as `<video controls loop muted playsinline>`, only when it was actually rendered.
 
 **Design rules.**
-- Use the template's tokens; one accent colour; colour has meaning (keep "vector a = blue" consistent across text and figures; see the colour key above).
-- Generous whitespace, a ~70-character reading measure, wide figures.
-- No gradients, glassmorphism, emoji headings, or decorative animation. No card grids for content (cards are fine for navigation: `.partcards` on an overview page).
+- Use the template's tokens; colour has meaning, one role per colour for the whole lesson, the same in prose and figures.
+- Prose at the template's measure (~70 characters); figures may run wider (`--wide`).
+- Fewer boxes, more prose and figures. No gradients, glassmorphism, emoji, decorative animation, or card grids for content (cards are fine for navigation on an overview page).
 - Every figure must read in both themes: get colours from CSS variables (`L.css("--blue")`) and redraw via `L.onTheme`.
-- Responsive: figures scale (wide `figure.static` diagrams scroll sideways on phones rather than shrink their text) through their SVG viewBox; controls wrap; no horizontal page scroll.
+- Responsive: figures scale through their SVG viewBox; controls wrap; wide static diagrams scroll sideways on phones rather than shrink their text; no horizontal page scroll.
+- Accessible: draggable handles are focusable and keyboard-movable (`F.handle`), touch targets ≥ 40 px, `aria-label` on each figure's `<svg>`, never colour alone to tell two things apart.
 
 **Verify before delivering.** Run the checker, read the screenshots, and fix what's wrong:
 
@@ -130,7 +132,8 @@ The checker loads the page in headless Chromium at desktop and narrow widths and
 - JavaScript errors;
 - KaTeX errors and how many expressions rendered;
 - every widget self-test (each widget registers `L.test(...)`, which drives its own control and asserts that the figure changed);
-- horizontal overflow.
+- horizontal overflow;
+- the prose and figures (`lint_prose.py`): references to the source material in the body text fail; machine-writing tells, sections without figures, legend-style or overlong captions and text-heavy figures are reported as warnings to fix.
 
 It also saves screenshots. Look at them (Read the PNG) for overlapping labels, unreadable colours and broken layout. If no browser is available, say the lesson is untested in a browser.
 
@@ -152,7 +155,7 @@ Figures come from matplotlib (vector PDF/SVG), Graphviz or TikZ. Verify:
 
 ## 5. Slides: a university lecture
 
-A complete, coherent lesson, understandable without a speaker, not bullet summaries.
+A complete, coherent lesson, understandable without a speaker, not bullet summaries. Most slides should be a figure with a sentence, not a list.
 - One idea per slide.
 - Diagrams and equations dominate the slide; text is minimal but complete sentences.
 - Build-ups reveal derivations progressively, one step per click or one per slide.
@@ -199,6 +202,8 @@ Verify it with the same checker.
 - [ ] Every interactive component was exercised (self-tests) and every animation plays.
 - [ ] Layout checked at desktop and narrow widths, or rendered pages viewed.
 - [ ] The teaching is complete: problem, components, derivations, examples, limits, connections.
+- [ ] Figures: about one per idea; labels on the drawing, not legends; captions of one or two sentences.
+- [ ] The prose never narrates the student's material (slides, pages, notes, code lines), and `lint_prose.py` reports no FAIL.
 - [ ] You looked at the output yourself (screenshots or page renders) before saying it's done.
 - [ ] Delivered with the path, how to open it, and anything not rendered stated plainly.
 
