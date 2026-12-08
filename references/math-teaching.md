@@ -102,10 +102,11 @@ Label what kind of statement each one is, and keep the labels honest:
 
 For every important concept, construct a small numerical example that the student can verify with pen and paper:
 
-- 2×2 or 2×3 matrices with integer or simple entries (diagonal or rank-1 when that isolates the effect); 2-D vectors; quadratics in one or two variables.
+- 2×2 or 2×3 matrices with integer or simple entries (diagonal or rank-1 when that isolates the effect); 2-D vectors; quadratics in one or two variables. Small is good; **arbitrary is not**. Prefer entries that mean something (a shear, a rotation by 90°, a blur of two neighbouring pixels, a covariance with a visible correlation) over random integers.
 - Show every intermediate number. Don't just give the final answer.
 - Choose numbers so that the effect is visible: a cancellation actually happens, a bias is clearly non-zero, a norm inequality is strict.
 - End by saying what the example *demonstrates* about the general case, and where it is unrepresentative ("diagonal matrices make the SVD trivial; in general U and V rotate too").
+- Test: if you deleted the example, what would the student no longer understand? If nothing, the example is ritual. Pick one that shows the idea happen, surprises, or breaks something (`voice.md` §2).
 - If code is available, verify the numbers by running them, but present the hand calculation.
 
 A simulation or an interactive plot supports a hand example; it never replaces one.
