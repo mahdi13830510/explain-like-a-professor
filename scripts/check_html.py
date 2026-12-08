@@ -5,7 +5,9 @@ Usage:  python3 check_html.py path/to/lesson/index.html [--shots OUTDIR]
 
 Checks: local assets referenced by the page exist; the page loads without JavaScript errors;
 KaTeX rendered with no errors; every widget self-test (L.test) passes; no horizontal overflow
-at desktop (1280px) and narrow (~500px, the CLI minimum) widths. Saves screenshots for visual review.
+at desktop (1280px) and narrow (390px) widths; then lints the prose and figures (lint_prose.py: references to
+slides/notes in the body text fail; machine-writing tells, too few figures and legend-style captions warn).
+Saves screenshots for visual review.
 Exit code 0 = all checks passed. Needs only a Chromium/Chrome binary.
 """
 import glob, html, json, os, re, shutil, subprocess, sys, tempfile
@@ -80,6 +82,10 @@ def main():
         shot = shots / f"{label}.png"
         run(browser, page.as_uri(), w, h * (3 if label == "desktop" else 4), [f"--screenshot={shot}"])
         print(f"info  [{label}] screenshot: {shot}" if shot.exists() else f"warn  [{label}] screenshot failed")
+    print("\n── prose and figures (lint_prose.py)")
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import lint_prose
+    ok &= lint_prose.lint(page)
     print("\nALL CHECKS PASSED" if ok else "\nSOME CHECKS FAILED")
     sys.exit(0 if ok else 1)
 
