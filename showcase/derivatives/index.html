@@ -16,7 +16,7 @@
 <meta name="twitter:description" content="How can a stone have a speed at an instant? Drag the secant into the tangent, watch limits happen, and see x² grow as a square.">
 <meta name="twitter:image" content="https://mahdi13830510.github.io/explain-like-a-professor/assets/preview-limit.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,650;1,8..60,400&family=Inter:wght@400;500;600;650&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
@@ -28,7 +28,7 @@
 <div id="progress"></div>
 <div class="topbar">
   <span class="course">Calculus from first principles · Part 1</span><span class="spacer"></span>
-  <button class="icon-btn" id="theme-toggle" aria-label="Toggle dark mode">◐ Theme</button>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle dark mode">Theme</button>
 </div>
 
 <div class="layout">
@@ -38,185 +38,259 @@
     <header class="hero">
       <div class="kicker">Calculus · Part 1 of 3</div>
       <h1>The Derivative</h1>
-      <p class="lede">Average speed is easy: distance divided by time. But what does it mean to have a speed <em>at one instant</em>, when no time passes and no distance is covered? Answering that question is the derivative.</p>
-      <p class="roadmap"><b>This part:</b> average rate of change → shrinking the interval → limits → the derivative → why zooming in makes curves straight → the derivative of x² seen as a growing square → the power rule → where it breaks, including on a real computer.
-      <br><b>Next parts:</b> the chain rule (Part 2), and derivatives in many dimensions: gradients (Part 3).
-      <br><b>Assumed:</b> algebra and graphs of functions. Nothing else.</p>
+      <p class="lede">Average speed is easy: distance divided by time. But what could it mean to have a speed at one instant, when no time passes and no distance is covered? The answer to that question is the derivative.</p>
     </header>
 
+    <p class="roadmap">This part starts from a falling stone and builds the derivative out of averages over shrinking intervals. On the way we meet limits, see why smooth curves look straight under a microscope, watch $x^2$ grow as a square, derive the power rule, and find where the whole idea breaks, including on a real computer. Part 2 is the chain rule; Part 3 takes derivatives into many dimensions, where they become gradients. You need algebra and the idea of a graph of a function, nothing more.</p>
+
     <h2 id="problem"><span class="num">1</span>The problem: speed at an instant</h2>
-    <p>Drop a stone from a bridge. Ignoring air resistance, physics says the distance it has fallen after $t$ seconds is</p>
-    $$s(t) = 4.9\,t^2 \quad \text{metres},$$
-    <p>where the 4.9 is half of Earth's gravitational acceleration, $g \approx 9.8\ \text{m/s}^2$. After 1 second it has fallen 4.9 m, after 2 seconds 19.6 m, after 3 seconds 44.1 m. Notice that the gaps grow: the stone covers more ground each second than the second before, because it's speeding up.</p>
-    <p>So here's the question: <strong>how fast is the stone moving at exactly $t = 2$ seconds?</strong></p>
-    <p>The only definition of speed we have is <em>distance ÷ time</em>. Try to apply it at a single instant, and both the distance and the time are zero: we get $0/0$, which is meaningless. A speedometer still shows a number at every instant, though, so there must be a sensible meaning. Making that meaning precise is the whole job of this lesson, and the tool we build, the derivative, measures how fast <em>anything</em> changes: temperature, a loss function, a population, a price.</p>
+    <p>Drop a stone from a high bridge and start a stopwatch at the moment you let go. If we ignore air resistance, the distance the stone has fallen after $t$ seconds is</p>
+    <div class="eq">$$s(t) = 4.9\,t^2 \quad\text{metres.}$$
+      <p class="gloss">Square the time in seconds, multiply by 4.9, and you have the distance in metres.</p></div>
+    <p>The 4.9 is half of $g \approx 9.8\ \text{m/s}^2$, the acceleration that Earth's gravity gives any falling object. Where the formula comes from doesn't matter for this lesson. What matters is what it describes, and you can see that best by letting the stone fall. Before you press Play, make a guess: does the stone cover the same distance in every second of its fall?</p>
+
+    <figure class="fig" id="w-fall">
+      <div class="fig-stage"><svg role="img" aria-label="A stone falling beside a ruler, with its distance fallen plotted against time"></svg></div>
+      <div class="fig-bar">
+        <span class="btnrow"><button class="btn" id="fall-play">Play</button></span>
+      </div>
+      <figcaption>Press Play to drop the stone in real time, or drag it up and down. The graph on the right records how far it has fallen at each moment.</figcaption>
+    </figure>
+
+    <p>It doesn't. In the first second the stone falls 4.9 m, in the next 14.7 m, in the third 24.5 m. It is speeding up, which is what "falling" means: gravity adds the same amount of speed every second.</p>
+    <p>So here is the question this whole lesson answers. How fast is the stone moving at exactly $t = 2$ seconds?</p>
+    <p>A tempting answer is to divide: after 2 seconds it has fallen $s(2) = 19.6$ m, and $19.6 / 2 = 9.8$ m/s. But that is the average speed over the first two seconds, and the stone spent most of those seconds moving slower than it is at $t = 2$. Keep the number 9.8 in mind. The true answer turns out to be exactly twice as large, and by section 8 you'll see why it had to be.</p>
+    <p>The only definition of speed we have is distance divided by time. Apply it at a single instant and both are zero, so we get $0/0$, which isn't a number at all. Yet a car's speedometer shows a number at every instant, and it feels obvious that the stone, at $t = 2$, is moving at some definite speed. Our job is to turn that feeling into something we can compute. The tool we'll build, the derivative, measures how fast anything is changing at an instant: a stone's position, a temperature, a population, the error of a neural network as its weights change.</p>
 
     <h2 id="average"><span class="num">2</span>What we can compute: average rate of change</h2>
-    <p>Start with what does make sense. Between two times $t_1$ and $t_2$, the stone falls $s(t_2) - s(t_1)$ metres in $t_2 - t_1$ seconds, so its <em>average</em> speed over that interval is</p>
-    $$\text{average speed} = \frac{s(t_2) - s(t_1)}{t_2 - t_1} = \frac{\Delta s}{\Delta t}.$$
-    <p>The symbol $\Delta$ ("delta") just means "change in": $\Delta t$ is the elapsed time, $\Delta s$ the distance covered.</p>
-    <p>On a graph of distance against time, this number has a picture. Mark the two points $(t_1, s(t_1))$ and $(t_2, s(t_2))$ on the curve and join them with a straight line. That line rises $\Delta s$ while it runs $\Delta t$, so its <strong>slope</strong> (rise over run) <em>is</em> the average speed. A line through two points of a curve is called a <strong>secant line</strong>.</p>
+    <p>Start with what does make sense. Between two times $t_1$ and $t_2$, the stone falls $s(t_2) - s(t_1)$ metres in $t_2 - t_1$ seconds. Its average speed over that stretch is</p>
+    <div class="eq">$$\text{average speed} = \frac{s(t_2) - s(t_1)}{t_2 - t_1} = \frac{\Delta s}{\Delta t}.$$
+      <p class="gloss">Distance covered during the interval, divided by the time the interval lasted.</p></div>
+    <p>The Greek letter $\Delta$ (delta) is shorthand for "change in": $\Delta t$ is the time that elapsed, $\Delta s$ the distance covered during it. The distances you just watched, 4.9, 14.7 and 24.5 m, were each covered in one second, so they are also the average speeds over those seconds, in m/s.</p>
+    <p>This number has a picture on the graph of distance against time. Recall that the slope of a straight line is how much it rises for each unit it runs to the right. Mark the two moments on the curve and join them with a straight line: that line rises $\Delta s$ while it runs $\Delta t$, so its slope is $\Delta s / \Delta t$, the average speed. A line through two points of a curve is called a <strong>secant line</strong>, from the Latin <em>secare</em>, to cut, because it cuts through the curve.</p>
 
-    <figure class="widget wide" id="w-secant">
-      <svg></svg>
-      <div class="controls-row"><span>Δt = <output class="readout" id="sec-dt"></output> s</span><span>Δs = <output class="readout" id="sec-ds"></output> m</span><span>slope = average speed = <output class="readout" id="sec-m"></output> m/s</span></div>
-      <figcaption><b>Drag the two points along the curve.</b> The secant's slope is the average speed between them. Notice that intervals later in the fall give steeper secants, because the stone is speeding up. Then try bringing the points close together around $t = 2$.</figcaption>
+    <figure class="fig" id="w-secant">
+      <div class="fig-stage"><svg role="img" aria-label="The distance curve with a secant line through two draggable points"></svg></div>
+      <figcaption>Drag either point along the curve. The slope of the <span class="c-amber">secant</span> is the average speed between the two moments, and one second late in the fall gives a much steeper secant than one second early.</figcaption>
     </figure>
 
-    <div class="block def"><span class="label">Definition · average rate of change</span>
-      <p>For a function $f$ and two inputs $a$ and $a+h$ with $h \neq 0$, the average rate of change of $f$ over that interval is
+    <p>Nothing here was special to stones. For any function $f$, pick a starting input $a$ and an interval length $h$, and the same construction gives the slope of the secant through $(a, f(a))$ and $(a+h, f(a+h))$:</p>
+    <div class="block def"><span class="label">Definition</span>
+      <p>The <strong>difference quotient</strong> of $f$ at $a$ with step $h \neq 0$ is
       $$\frac{f(a+h) - f(a)}{h}.$$
-      Here $a$ is where the interval starts, $h$ is its length (the run), and the numerator is the change in output (the rise). This expression is called the <em>difference quotient</em>, and it is the slope of the secant line through $(a, f(a))$ and $(a+h, f(a+h))$.</p></div>
-    <p>We've written the interval as "from $a$ to $a + h$" rather than "from $t_1$ to $t_2$" because it lets us talk about the interval's <em>length</em> $h$ directly. In a moment, $h$ is what we'll shrink.</p>
+      The numerator is the change in output (the rise), $h$ is the change in input (the run), and the quotient is the average rate of change of $f$ between $a$ and $a+h$.</p></div>
+    <p>Writing the interval as "from $a$ to $a+h$" instead of "from $t_1$ to $t_2$" names its length directly. That is deliberate: $h$ is the thing we are about to shrink.</p>
 
     <h2 id="shrink"><span class="num">3</span>Shrinking the interval</h2>
-    <p>Average speed over a long interval blurs together moments when the stone was slow and moments when it was fast. To get closer to the speed <em>at</em> $t = 2$, average over shorter and shorter intervals starting there. Let's compute. With $a = 2$:</p>
-    <table>
-      <thead><tr><th>interval length $h$ (s)</th><th>$s(2+h) - s(2)$ (m)</th><th>average speed (m/s)</th></tr></thead>
+    <p>An average over a long interval blurs together moments when the stone was slow and moments when it was fast. A short interval leaves less room for the speed to change, so its average should be closer to the speed at the start. Let's take $a = 2$ and compute averages over shorter and shorter intervals beginning there.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th class="n">interval length $h$ (s)</th><th class="n">$s(2+h) - s(2)$ (m)</th><th class="n">average speed (m/s)</th></tr></thead>
       <tbody>
-        <tr><td>1</td><td>24.5</td><td>24.5</td></tr>
-        <tr><td>0.5</td><td>11.025</td><td>22.05</td></tr>
-        <tr><td>0.1</td><td>2.009</td><td>20.09</td></tr>
-        <tr><td>0.01</td><td>0.19649</td><td>19.649</td></tr>
-        <tr><td>0.001</td><td>0.0196049</td><td>19.6049</td></tr>
+        <tr><td class="n">1</td><td class="n">24.5</td><td class="n">24.5</td></tr>
+        <tr><td class="n">0.1</td><td class="n">2.009</td><td class="n">20.09</td></tr>
+        <tr><td class="n">0.01</td><td class="n">0.19649</td><td class="n">19.649</td></tr>
+        <tr><td class="n">0.001</td><td class="n">0.0196049</td><td class="n">19.6049</td></tr>
       </tbody>
-    </table>
-    <p>The averages are settling down. Each time $h$ shrinks tenfold, the excess over 19.6 also shrinks tenfold: 0.49, then 0.049, then 0.0049. Everything points at <strong>19.6 m/s</strong>. Watch it happen geometrically:</p>
+    </table></div>
+    <p>The averages are settling down, and the way they settle is regular. Each time $h$ shrinks tenfold, the excess over 19.6 shrinks tenfold too: 0.49, then 0.049, then 0.0049. Everything points at 19.6 m/s. Here is the same process on the graph, where you can also approach $t = 2$ from the other side, using intervals that end at $t = 2$ instead of starting there.</p>
 
-    <figure class="widget wide" id="w-limit">
-      <svg></svg>
-      <div class="controls-row">
-        <label>interval length h <input type="range" id="lim-h" min="-3" max="0.2" step="0.01" value="0"></label>
-        <span>h = <output class="readout" id="lim-hv"></output> s</span>
-        <span>secant slope = <output class="readout" id="lim-m"></output> m/s</span>
+    <figure class="fig" id="w-limit">
+      <div class="fig-stage"><svg role="img" aria-label="A secant through t = 2 and a second point that slides toward it, approaching the tangent line"></svg></div>
+      <div class="fig-bar">
+        <label class="ctl wide">interval length h <input type="range" id="lim-h" min="-3" max="0" step="0.01" value="0" aria-label="log of interval length"><output for="lim-h"></output></label>
+        <div class="seg" id="lim-side" role="group" aria-label="Side"><button data-v="after" class="on">after t = 2</button><button data-v="before">before t = 2</button></div>
       </div>
-      <figcaption><b>Slide h toward zero.</b> The second point slides down the curve into the first, and the secant (orange) swings into the dashed line that just touches the curve at $t = 2$, the <em>tangent line</em>. The slope readout converges to 19.6. The slider uses a logarithmic scale so you can reach tiny intervals.</figcaption>
+      <figcaption>Shrink $h$ with the slider, or drag the <span class="c-amber">second point</span> toward $t = 2$. From either side, the secant swings onto the <span class="c-green">tangent</span> and its slope settles on 19.6 m/s.</figcaption>
     </figure>
+
+    <p>The line the secants close in on touches the curve at $t = 2$ and runs in the direction the curve is heading there. It is called the <strong>tangent line</strong>, from the Latin <em>tangere</em>, to touch. Approaching from after $t = 2$, the averages are a little above 19.6, because during the interval the stone is already faster than it was at $t = 2$. Approaching from before, they are a little below. Both sides squeeze in on the same number.</p>
 
     <h3 id="why-exact">Why exactly 19.6? Algebra makes the pattern certain</h3>
-    <p>A table can suggest a value; it can't prove one. So compute the difference quotient for a <em>general</em> $h$, keeping $h$ as a symbol. Click through one step at a time:</p>
+    <p>A table can suggest a value, but it can't prove one: maybe at $h = 10^{-9}$ something new happens. To be sure, compute the difference quotient for a general $h$, keeping $h$ as a symbol. Click through one step at a time.</p>
     <div class="derivation" data-stepwise>
-      <div class="step"><div>$$\frac{s(2+h) - s(2)}{h} = \frac{4.9(2+h)^2 - 4.9\cdot 2^2}{h}$$</div><div class="why">substitute $s(t) = 4.9t^2$ at $t = 2+h$ and $t = 2$</div></div>
-      <div class="step"><div>$$= \frac{4.9\,(4 + 4h + h^2) - 4.9\cdot 4}{h}$$</div><div class="why">expand $(2+h)^2 = 4 + 2\cdot 2\cdot h + h^2$</div></div>
-      <div class="step"><div>$$= \frac{4.9\,(4h + h^2)}{h}$$</div><div class="why">the $4.9 \cdot 4$ terms cancel: the starting distance drops out</div></div>
-      <div class="step"><div>$$= 4.9\,(4 + h)$$</div><div class="why">divide top and bottom by $h$, which is allowed <em>because $h \neq 0$</em></div></div>
-      <div class="step"><div>$$= 19.6 + 4.9\,h$$</div><div class="why">distribute: this is exactly the pattern in the table (excess $= 4.9h$)</div></div>
+      <div class="step"><div>$$\frac{s(2+h) - s(2)}{h} = \frac{4.9(2+h)^2 - 4.9\cdot 2^2}{h}$$</div><div class="why">substitute $s(t) = 4.9t^2$ at $t = 2+h$ and at $t = 2$</div></div>
+      <div class="step"><div>$$= \frac{4.9\,(4 + 4h + h^2) - 4.9\cdot 4}{h}$$</div><div class="why">expand $(2+h)^2 = 2^2 + 2\cdot 2\cdot h + h^2$</div></div>
+      <div class="step"><div>$$= \frac{4.9\,(4h + h^2)}{h}$$</div><div class="why">the two $4.9\cdot 4$ terms cancel: the distance already fallen by $t = 2$ drops out</div></div>
+      <div class="step"><div>$$= 4.9\,(4 + h)$$</div><div class="why">divide top and bottom by $h$, which is allowed only because $h \neq 0$</div></div>
+      <div class="step"><div>$$= 19.6 + 4.9\,h$$</div><div class="why">multiply out: the excess over 19.6 is exactly $4.9h$, the pattern in the table</div></div>
     </div>
-    <p>Now the mystery dissolves. The average speed over an interval of length $h$ is <em>exactly</em> $19.6 + 4.9h$. The extra $4.9h$ is the bias caused by the stone speeding up during the interval, and it disappears as the interval does. There is precisely one number that $19.6 + 4.9h$ approaches as $h$ approaches 0: <strong>19.6</strong>.</p>
-    <div class="block warn"><span class="label">Careful · the step everyone gets wrong</span>
-      <p>We never set $h = 0$ in the original fraction; that gives $0/0$. We simplified <em>while $h$ was still nonzero</em>, which made the troublesome $h$ in the denominator cancel. Only then did we ask what happens as $h$ shrinks. That order is the whole trick, and it's why the next idea, the limit, is phrased the way it is.</p></div>
+    <p>So the average speed over an interval of length $h$ is exactly $19.6 + 4.9h$, for every $h$ except zero, positive or negative. The extra $4.9h$ is what the stone gains by speeding up during the interval, and it vanishes as the interval does.</p>
+
+    <figure class="fig" id="w-quot">
+      <div class="fig-stage"><svg role="img" aria-label="Average speed plotted against interval length h: a straight line with a hole at h = 0"></svg></div>
+      <figcaption>Drag the point along the <span class="c-amber">line of average speeds</span>. The <span class="c-red">excess</span> over 19.6 is exactly $4.9h$ and shrinks to nothing with $h$, yet $h = 0$ itself is never on the line.</figcaption>
+    </figure>
+
+    <p>That hole at $h = 0$ is the honest picture of our problem. The formula $\frac{s(2+h)-s(2)}{h}$ has no value at $h = 0$; it is $0/0$ there. But every value around the hole lies on a straight line aimed at 19.6, and there is only one sensible way to fill the hole.</p>
+    <div class="block warn"><span class="label">The step everyone gets wrong</span>
+      <p>We never set $h = 0$ in the original fraction; that gives $0/0$. We simplified while $h$ was still nonzero, which let the troublesome $h$ in the denominator cancel, and only then asked what happens as $h$ shrinks. That order is the whole trick, and it is why the next idea, the limit, is worded the way it is.</p></div>
 
     <h2 id="limit"><span class="num">4</span>Limits: approaching without arriving</h2>
-    <p>We need language for "the value that $19.6 + 4.9h$ heads toward as $h$ gets close to 0, without $h$ ever being 0." That is a <strong>limit</strong>.</p>
-    <div class="block def"><span class="label">Definition · limit (working version)</span>
+    <p>We need words for "the value that $19.6 + 4.9h$ heads toward as $h$ gets close to 0, without $h$ ever being 0". That value is called a <strong>limit</strong>, and the working definition is short.</p>
+    <div class="block def"><span class="label">Definition</span>
       <p>We write $\displaystyle\lim_{h \to 0} g(h) = L$ if $g(h)$ can be made as close to $L$ as we like by taking $h$ close enough to 0, but not equal to 0.</p>
       <p>Precisely: for every tolerance $\varepsilon > 0$ there is a distance $\delta > 0$ such that whenever $0 < |h| < \delta$, we have $|g(h) - L| < \varepsilon$.</p></div>
-    <p>Read the precise version as a challenge game. You name any tolerance $\varepsilon$, however tiny ("get within 0.0001 of 19.6"). I must answer with a $\delta$ such that every $h$ within $\delta$ of zero (except zero itself) lands within your tolerance. For our stone, $|g(h) - 19.6| = 4.9|h|$, so I answer $\delta = \varepsilon / 4.9$, and I win every round. That's what it means for the limit to be 19.6. The phrase "$0 < |h|$" is the formal version of "never at zero".</p>
+    <p>The precise version reads best as a game between two players. You name a tolerance $\varepsilon$ (the Greek letter epsilon), however small: "get within 0.001 of 19.6". I must reply with a distance $\delta$ (delta, lower case) such that every $h$ within $\delta$ of zero, except zero itself, gives a $g(h)$ inside your tolerance. If I can always reply, whatever you name, the limit is $L$. Play it below with $g(h) = 19.6 + 4.9h$ and $L = 19.6$.</p>
+
+    <figure class="fig" id="w-eps">
+      <div class="fig-stage"><svg role="img" aria-label="The epsilon-delta game: a tolerance band around 19.6 and a window of width delta around h = 0"></svg></div>
+      <div class="fig-bar"><span class="btnrow"><button class="btn ghost" id="eps-answer">Reply with δ = ε / 4.9</button></span></div>
+      <figcaption>Drag the <span class="c-blue">ε band</span> to set a tolerance, and the δ edge to reply. Inside your δ window, any stretch of the line that leaves the band turns <span class="c-red">red</span>: that δ loses.</figcaption>
+    </figure>
+
+    <p>Did you find the pattern? A wide $\delta$ lets the ends of the line escape the band. The reply $\delta = \varepsilon / 4.9$ always wins, and the reason is one line of algebra: if $0 < |h| < \varepsilon/4.9$, then</p>
+    $$|g(h) - 19.6| = |4.9h| = 4.9\,|h| < 4.9 \cdot \frac{\varepsilon}{4.9} = \varepsilon.$$
+    <p>Since I have a winning reply to every $\varepsilon$, the limit is 19.6. The condition $0 < |h|$ is the formal way of saying "never at zero". It is what lets the definition talk about a function that has a hole exactly at the point we care about, which is the only situation in which we need limits here.</p>
+    <p>You won't often play this game explicitly. Its value is that it settles what "approaches" means, so that arguments like "the $4.9h$ term vanishes" stand on solid ground instead of on a feeling.</p>
+
+    <div class="check"><p>A student computes the derivative-to-be of $x^2$ at $x = 5$ by writing $\frac{(5+h)^2 - 25}{h}$, plugs in $h = 0$, gets $0/0$, and concludes the slope doesn't exist. What went wrong, and what is the right answer?</p>
+      <details><summary>Show answer</summary><p>They substituted before simplifying. While $h \neq 0$, the quotient equals $\frac{10h + h^2}{h} = 10 + h$, whose limit as $h \to 0$ is 10. A limit never evaluates the quotient at $h = 0$; it asks what the values approach as $h$ gets close.</p></details></div>
 
     <h2 id="derivative"><span class="num">5</span>The derivative</h2>
-    <p>Put the pieces together. The speed at an instant is the limit of average speeds over shrinking intervals. And nothing about this used the fact that $s$ was a distance, so the same construction measures the instantaneous rate of change of any function.</p>
-    <div class="block def"><span class="label">Definition · derivative</span>
-      <p>The derivative of $f$ at the input $a$ is
+    <p>Put the pieces together. The speed at an instant is the limit of average speeds over shrinking intervals. Nothing in that construction used the fact that $s$ measured a distance, so the same recipe gives the instantaneous rate of change of any function.</p>
+    <div class="block def"><span class="label">Definition</span>
+      <p>The <strong>derivative</strong> of $f$ at the input $a$ is
       $$f'(a) = \lim_{h \to 0} \frac{f(a+h) - f(a)}{h},$$
-      provided this limit exists. In words: the instantaneous rate of change of $f$ at $a$; geometrically, the slope of the tangent line to the graph at $(a, f(a))$. Its units are output units per input unit (here, metres per second).</p></div>
-    <p>So the stone's speed at $t = 2$ is $s'(2) = 19.6$ m/s, about 70.6 km/h. If the limit doesn't exist, we say $f$ is <em>not differentiable</em> at $a$, and §9 shows how that happens.</p>
-    <p>There's a second notation you'll see everywhere, due to Leibniz: $\dfrac{df}{dx}$. It's a reminder of where the number came from, a ratio of a small change in $f$ to a small change in $x$, taken in the limit. It is <em>not</em> literally a fraction of two numbers, but it behaves enough like one that the notation pays for itself in Part 2.</p>
+      provided this limit exists. It is the instantaneous rate of change of $f$ at $a$, and geometrically the slope of the tangent line to the graph at $(a, f(a))$. Its units are output units per input unit: here, metres per second.</p></div>
+    <p>A slope is "rise per unit of run", and that gives the derivative a concrete reading. The stone's speed at $t = 2$ is $s'(2) = 19.6$ m/s, about 70 km/h. That is the distance it would fall in the next second if, from $t = 2$ on, it stopped speeding up and kept its speed. Drag the point to read the speed at other moments.</p>
+
+    <figure class="fig" id="w-tangent">
+      <div class="fig-stage"><svg role="img" aria-label="The distance curve with a draggable point, its tangent line, and a one-second slope triangle"></svg></div>
+      <figcaption>Drag the <span class="c-blue">point</span> along the curve. The <span class="c-green">tangent</span> rises by $s'(t)$ metres over one second: the stone's speed at that instant.</figcaption>
+    </figure>
+
+    <p>Early in the fall the tangent is nearly flat and the speed is small; later it is steep. The real stone keeps speeding up, so in the next second it actually falls farther than the triangle's rise. The derivative is a statement about one instant, not a forecast.</p>
+    <p>You'll also see the derivative written in a notation due to Leibniz, $\dfrac{df}{dx}$, read "d f by d x". It reminds you where the number came from: a small change in $f$ divided by a small change in $x$, in the limit. It is not literally a fraction of two numbers, but it behaves enough like one that the notation pays for itself in Part 2. If the limit in the definition doesn't exist, we say $f$ is <em>not differentiable</em> at $a$; section 9 shows how that happens.</p>
 
     <h2 id="zoom"><span class="num">6</span>The picture: zoom in until the curve is straight</h2>
-    <p>Here's the geometric heart of the derivative, and the intuition worth keeping for life. Take a smooth curve and zoom in on one point. The more you zoom, the less the curve bends within your view, until it is indistinguishable from a straight line. The slope of that line is the derivative. A differentiable function is one that <strong>looks linear up close</strong>.</p>
+    <p>Here is the geometric idea worth keeping for life. Take a smooth curve and magnify the neighbourhood of one point. The more you magnify, the less the curve bends within your view, until you can't tell it from a straight line. That line is the tangent, and its slope is the derivative.</p>
 
-    <figure class="widget wide" id="w-zoom">
-      <svg></svg>
-      <div class="controls-row">
-        <label>function <select id="zoom-f"><option value="sq">x²</option><option value="sin">sin x</option><option value="abs">|x|</option></select></label>
-        <label>point a <input type="range" id="zoom-a" min="-2" max="2" step="0.01" value="1"></label><output for="zoom-a"></output>
-        <label>zoom <input type="range" id="zoom-z" min="0" max="3" step="0.01" value="0"></label><span>×<output class="readout" id="zoom-zv"></output></span>
+    <figure class="fig" id="w-zoom">
+      <div class="fig-row">
+        <div class="fig-stage"><svg role="img" aria-label="A curve with a draggable point and a small box marking the magnified region"></svg></div>
+        <div class="fig-stage"><svg role="img" aria-label="The magnified view of the curve around the point"></svg></div>
       </div>
-      <div class="controls-row"><span id="zoom-msg" class="readout"></span></div>
-      <figcaption><b>Zoom in on any point of x² or sin x</b>, and the curve straightens into the dashed tangent line. Now choose |x| and set a = 0: no amount of zooming removes the corner. That point has no derivative (§9).</figcaption>
+      <div class="fig-bar">
+        <label class="ctl">zoom <input type="range" id="zoom-z" min="0" max="3" step="0.01" value="0.3" aria-label="zoom level (log scale)"><output for="zoom-z"></output></label>
+        <div class="seg" id="zoom-f" role="group" aria-label="Function"><button data-v="sq" class="on">x²</button><button data-v="sin">sin x</button><button data-v="abs">|x|</button></div>
+      </div>
+      <figcaption>Drag the <span class="c-blue">point</span> on the left; the right panel magnifies the box around it. Zoom in on $x^2$ or $\sin x$ and the curve straightens into its tangent. For $|x|$, the corner at 0 never straightens.</figcaption>
     </figure>
 
-    <p>This explains why derivatives are so useful. Near any point, a complicated differentiable function can be replaced by a simple line, $f(a + h) \approx f(a) + f'(a)\,h$, and the error is small compared with $h$. Much of science and machine learning runs on that one approximation. Gradient descent, for example, is nothing but "follow the local straight line downhill".</p>
+    <p>A function that has a derivative at a point is one that looks like a straight line when you zoom in far enough there. That is why derivatives are so useful. Near $a$, a complicated function can be replaced by its tangent line, which rises $f'(a)\,h$ over a run of $h$:</p>
+    <div class="eq">$$f(a + h) \approx f(a) + f'(a)\,h.$$
+      <p class="gloss">The value a little to the right of $a$ is roughly the value at $a$, plus the slope times the step.</p></div>
+    <p>How rough is "roughly"? The figure below uses $f(x) = x^2$. Before you drag, predict: if you halve $h$, does the error of the tangent's prediction halve too?</p>
 
-    <h2 id="square"><span class="num">7</span>The derivative of $x^2$, seen as a growing square</h2>
-    <p>So far we've computed one number, $s'(2)$. Can we get the derivative at <em>every</em> point at once, as a function? Take the simplest interesting case, $f(x) = x^2$, and think of $x^2$ literally: it's the <em>area of a square</em> with side $x$.</p>
-    <p>Grow the side by a little $h$. The new area is $(x+h)^2$. How much area did we add? Look at the picture before doing algebra:</p>
-
-    <figure class="widget wide" id="w-square">
-      <svg></svg>
-      <div class="controls-row">
-        <label>side x <input type="range" id="sq-x" min="1" max="4" step="0.01" value="2.5"></label><output for="sq-x"></output>
-        <label>growth h <input type="range" id="sq-h" min="0.02" max="1.2" step="0.01" value="0.6"></label><output for="sq-h"></output>
-      </div>
-      <div class="controls-row"><span>two strips 2xh = <output class="readout" id="sq-strips"></output></span><span>corner h² = <output class="readout" id="sq-corner"></output></span><span>added area ÷ h = <output class="readout" id="sq-ratio"></output></span><span>2x = <output class="readout" id="sq-2x"></output></span></div>
-      <figcaption><b>Shrink h and watch the corner.</b> The added area is two thin strips (blue, each $x \times h$) plus a tiny corner square (orange, $h \times h$). As h shrinks, the corner vanishes much faster than the strips, so "added area ÷ h" approaches 2x.</figcaption>
+    <figure class="fig" id="w-linapprox">
+      <div class="fig-stage"><svg role="img" aria-label="A curve, its tangent at a, and the gap between them at a + h"></svg></div>
+      <div class="fig-bar"><span class="readouts"><span>h <b id="la-h">–</b></span><span class="red">error <b id="la-e">–</b></span><span class="red">error ÷ h <b id="la-r">–</b></span></span></div>
+      <figcaption>Drag the <span class="c-amber">second point</span> toward <span class="c-blue">a</span>. Halve $h$ and the <span class="c-red">error</span> drops to a quarter, so even divided by $h$ it still goes to zero.</figcaption>
     </figure>
 
-    <p>The picture is the derivation. Here it is in symbols, each step matching a piece of the square:</p>
+    <p>For $x^2$ the error is exactly $h^2$ (section 7 shows where that square comes from), so halving $h$ quarters it. That is the precise sense in which the tangent is a good approximation: the error isn't merely small, it is small compared with $h$. And this is the definition of the derivative in disguise. Subtract $f'(a)$ from both sides of the definition and combine the fractions:</p>
+    $$\lim_{h\to0}\frac{f(a+h) - \big(f(a) + f'(a)\,h\big)}{h} = \lim_{h\to0}\frac{f(a+h)-f(a)}{h} - f'(a) = 0.$$
+    <p>The numerator on the left is exactly the error of the tangent's prediction. So "$f$ has derivative $f'(a)$" and "the tangent's error divided by $h$ goes to zero" are the same statement. Much of science and engineering runs on this approximation. Gradient descent, the method that trains neural networks, takes small steps downhill along the local straight line, and it uses small steps precisely because the straight line is only trustworthy near the point where it was drawn.</p>
+
+    <div class="check"><p>A function has $f(3) = 7$ and $f'(3) = 2$. Without knowing anything else, estimate $f(3.1)$. When would your estimate be poor?</p>
+      <details><summary>Show answer</summary><p>The tangent line gives $f(3.1) \approx f(3) + f'(3)\cdot 0.1 = 7 + 0.2 = 7.2$. The estimate is poor when $f$ bends sharply near 3, so that the error term, which shrinks faster than $h$ but can start large, is still big at $h = 0.1$. In zoom terms: 0.1 isn't "zoomed in enough" for a curve that bends a lot at that scale.</p></details></div>
+
+    <h2 id="square" data-toc="The derivative of x², seen as a growing square"><span class="num">7</span>The derivative of $x^2$, seen as a growing square</h2>
+    <p>So far we have one number, $s'(2)$. Can we get the derivative at every point at once, as a formula? Take the simplest interesting case, $f(x) = x^2$, and read $x^2$ literally: it is the area of a square with side $x$. Grow the side by a small $h$. The new area is $(x+h)^2$. Before doing any algebra, look at what the added area is made of.</p>
+
+    <figure class="fig" id="w-square">
+      <div class="fig-stage"><svg role="img" aria-label="A square of side x grown by h: two strips and a small corner square, with a bar showing added area divided by h"></svg></div>
+      <div class="fig-bar"><span class="btnrow"><button class="btn" id="sq-shrink">Shrink h</button><button class="btn ghost" id="sq-reset">Reset</button></span></div>
+      <figcaption>Drag the <span class="c-red">outer corner</span> to change $h$, or the <span class="c-blue">old square's corner</span> to change $x$. As $h$ shrinks, the corner square vanishes much faster than the two <span class="c-green">strips</span>, and added area ÷ $h$ approaches $2x$.</figcaption>
+    </figure>
+
+    <p>The added area is two thin strips, each $x$ by $h$, plus a small corner square $h$ by $h$. Divide by $h$ and the strips contribute $2x$ while the corner contributes only $h$, which disappears as $h$ does. The picture is the derivation; here it is in symbols, each step matching a piece of the square.</p>
     <div class="derivation" data-stepwise>
-      <div class="step"><div>$$\frac{(x+h)^2 - x^2}{h}$$</div><div class="why">added area divided by the growth, the difference quotient for $f(x) = x^2$</div></div>
-      <div class="step"><div>$$= \frac{x^2 + 2xh + h^2 - x^2}{h}$$</div><div class="why">expand: old square + two strips $xh$ + corner $h^2$</div></div>
-      <div class="step"><div>$$= \frac{2xh + h^2}{h}$$</div><div class="why">the old square cancels: only the added area remains</div></div>
-      <div class="step"><div>$$= 2x + h$$</div><div class="why">divide by $h \neq 0$: strips give $2x$, the corner gives $h$</div></div>
-      <div class="step"><div>$$\xrightarrow{\;h \to 0\;} 2x$$</div><div class="why">the corner's contribution disappears in the limit</div></div>
+      <div class="step"><div>$$\frac{(x+h)^2 - x^2}{h}$$</div><div class="why">added area divided by the growth: the difference quotient of $f(x) = x^2$</div></div>
+      <div class="step"><div>$$= \frac{x^2 + 2xh + h^2 - x^2}{h}$$</div><div class="why">expand: old square, two strips of area $xh$, corner $h^2$</div></div>
+      <div class="step"><div>$$= \frac{2xh + h^2}{h}$$</div><div class="why">the old square cancels, leaving only the added area</div></div>
+      <div class="step"><div>$$= 2x + h$$</div><div class="why">divide by $h \neq 0$: the strips give $2x$, the corner gives $h$</div></div>
+      <div class="step"><div>$$\xrightarrow{\;h \to 0\;} 2x$$</div><div class="why">the corner's share vanishes in the limit</div></div>
     </div>
-    <div class="block key"><span class="label">Key idea</span><p>$\dfrac{d}{dx}\,x^2 = 2x$. The derivative is a <em>function</em>: feed it any point, and it returns the slope there. The two strips are the "first-order" change, proportional to $h$; the corner is "second-order", proportional to $h^2$. Derivatives keep the first-order part and throw away everything smaller.</p></div>
-    <p>Check it against the stone: $s(t) = 4.9t^2$, so $s'(t) = 4.9 \cdot 2t = 9.8t$, and $s'(2) = 19.6$, matching what we found the long way. (Multiplying a function by a constant multiplies its derivative by that constant. Pull 4.9 through the limit to see why.)</p>
+    <div class="block key"><span class="label">Key idea</span><p>$\dfrac{d}{dx}\,x^2 = 2x$. The strips are the part of the change proportional to $h$ (first order); the corner is proportional to $h^2$ (second order). A derivative keeps the first-order part of a change and discards everything smaller.</p></div>
+    <p>The answer is a function: feed it any $x$ and it returns the slope of $x^2$ there. At $x = 1$ the slope is 2, at $x = 3$ it is 6, at $x = -1$ it is $-2$, where the parabola is going downhill. This also explains the error of exactly $h^2$ in the last figure: the tangent accounts for the strips, and what it misses is the corner.</p>
+    <p>Now check it against the stone. Its distance is $4.9$ times $t^2$, and multiplying a function by a constant multiplies every difference quotient by that constant, $\frac{4.9\,t_2^2 - 4.9\,t_1^2}{\Delta t} = 4.9 \cdot \frac{t_2^2 - t_1^2}{\Delta t}$, so the limit gets multiplied too. Hence $s'(t) = 4.9 \cdot 2t = 9.8t$, and $s'(2) = 19.6$, the value we found the long way.</p>
 
     <h3 id="tracer">Watching the derivative being drawn</h3>
-    <p>Because $f'$ is a function, it has its own graph: at each $x$, plot the slope of $f$ there. Drag along the curve and watch the lower graph get traced out:</p>
-    <figure class="widget wide" id="w-tracer">
-      <svg></svg>
-      <div class="controls-row">
-        <label>function <select id="tr-f"><option value="sq">x²</option><option value="cube">x³</option><option value="sin">sin x</option></select></label>
-        <label>x <input type="range" id="tr-x" min="-2.5" max="2.5" step="0.01" value="-2.5"></label><output for="tr-x"></output>
-        <span>slope f′(x) = <output class="readout" id="tr-m"></output></span>
-        <button class="btn ghost" id="tr-play">▶ Sweep</button>
+    <p>Because $f'$ is a function, it has its own graph: above each $x$, plot the slope of $f$ at $x$ as a height. Doing this by hand for many points is tedious; let the figure do it.</p>
+    <figure class="fig" id="w-tracer">
+      <div class="fig-stage"><svg role="img" aria-label="A function with its tangent line, and below it the graph of the tangent's slope"></svg></div>
+      <div class="fig-stage" style="margin-top:8px"><svg role="img" aria-label="The derivative traced as the slope's height"></svg></div>
+      <div class="fig-bar">
+        <div class="seg" id="tr-f" role="group" aria-label="Function"><button data-v="sq" class="on">x²</button><button data-v="cube">x³</button><button data-v="sin">sin x</button></div>
+        <span class="btnrow"><button class="btn" id="tr-play">Sweep</button></span>
       </div>
-      <figcaption>Top: the function with its tangent line. Bottom: the slope of that tangent plotted as a height. For x², the slopes form the line 2x. For sin x they trace out cos x: the slope of a sine wave is a shifted sine wave. Notice where f′ crosses zero: exactly where f has a flat tangent, at its peaks and valleys.</figcaption>
+      <figcaption>Drag the <span class="c-blue">point</span> along the upper curve, or press Sweep. The slope of its <span class="c-green">tangent</span> is plotted as a height below, tracing out <span class="c-purple">f′</span>.</figcaption>
     </figure>
+    <p>For $x^2$ the slopes line up along $2x$, as derived. For $x^3$ they trace a parabola, $3x^2$, which the next section explains. For $\sin x$ they trace another wave, shifted a quarter period to the left: it is $\cos x$, though proving that needs a small limit from trigonometry that I'll leave for later. In every case, look at where the lower curve crosses zero. Those are exactly the places where the upper curve has a flat tangent, at the tops of its hills and the bottoms of its valleys. Finding where a derivative is zero is how calculus finds maxima and minima.</p>
 
     <h2 id="power"><span class="num">8</span>The power rule</h2>
-    <p>The square picture generalises. For $f(x) = x^3$, think of a cube of side $x$ growing by $h$: the added volume is three thin slabs $x^2 h$, plus thinner rods and a tiny corner cube. The slabs dominate, so the derivative should be $3x^2$. For general $x^n$ we need the expansion of $(x+h)^n$, and we only need its first two terms:</p>
-    <div class="derivation" data-stepwise>
-      <div class="step"><div>$$(x+h)^n = \underbrace{(x+h)(x+h)\cdots(x+h)}_{n \text{ factors}}$$</div><div class="why">definition of the power</div></div>
-      <div class="step"><div>$$= x^n + n\,x^{n-1}h + (\text{terms containing } h^2, h^3, \ldots)$$</div><div class="why">expanding, each term picks $x$ or $h$ from every factor. Picking $h$ from no factor gives $x^n$; picking $h$ from exactly one of the $n$ factors gives $n$ copies of $x^{n-1}h$; everything else has at least two $h$'s</div></div>
-      <div class="step"><div>$$\frac{(x+h)^n - x^n}{h} = n\,x^{n-1} + (\text{terms containing } h, h^2, \ldots)$$</div><div class="why">subtract $x^n$, divide by $h \neq 0$: each leftover term keeps at least one factor of $h$</div></div>
-      <div class="step"><div>$$\frac{d}{dx}\,x^n = n\,x^{n-1}$$</div><div class="why">take $h \to 0$: every term with an $h$ vanishes</div></div>
-    </div>
-    <p>This is the power rule. Notice that it's the growing-square argument in disguise: "$n$ copies of $x^{n-1}h$" are the $n$ slabs, and the higher-order terms are the corners. The derivation as written holds for whole numbers $n \ge 1$. The rule turns out to be true for every real exponent ($\frac{d}{dx}\sqrt{x} = \frac{1}{2}x^{-1/2}$, for example), but proving that needs tools from Part 2.</p>
+    <p>The square picture generalises. For $f(x) = x^3$, picture a cube of side $x$ growing by $h$ in every direction. What does the added volume consist of? Pull the grown cube apart and count.</p>
 
-    <div class="block example"><span class="label">Worked example · the falling stone, all at once</span>
-      <p>$s(t) = 4.9t^2$ gives $s'(t) = 4.9 \cdot 2t = 9.8t$ by the power rule and the constant multiple. So the speed is $9.8$ m/s after 1 s, $19.6$ m/s after 2 s, and $29.4$ m/s after 3 s. The speed grows by exactly 9.8 m/s every second. That constant rate of change of speed is the acceleration $g$, and it says the derivative of the speed is $g$: a derivative of a derivative, which we'll meet again.</p>
-      <p><em>Interpretation and limits:</em> real stones feel air resistance, which grows with speed, so real speeds fall below $9.8t$ and eventually level off at a terminal velocity. The derivative is exact; the model $s = 4.9t^2$ is the approximation.</p></div>
+    <figure class="fig" id="w-cube">
+      <div class="fig-stage"><svg role="img" aria-label="A cube of side x grown by h, separated into slabs, rods and a corner cube"></svg></div>
+      <div class="fig-bar">
+        <div class="seg" id="cube-mode" role="group" aria-label="View"><button data-v="apart" class="on">pulled apart</button><button data-v="together">assembled</button></div>
+        <label class="ctl">h <input type="range" id="cube-h" min="0.08" max="1.2" step="0.01" value="0.7"><output for="cube-h"></output></label>
+        <span class="readouts"><span class="green">added volume ÷ h <b id="cube-r">–</b></span><span>3x² <b id="cube-3">–</b></span></span>
+      </div>
+      <figcaption>Shrink $h$ and compare. The three <span class="c-green">slabs</span> contribute $3x^2$ per unit of $h$; the <span class="c-red">rods and the corner</span> contribute less and less, so added volume ÷ $h$ approaches $3x^2$.</figcaption>
+    </figure>
+
+    <p>There are three slabs of volume $x \cdot x \cdot h$, one on each face we grew, three thin rods of volume $x \cdot h \cdot h$ along the edges between them, and one tiny corner cube $h^3$. Divided by $h$, the slabs give $3x^2$ and everything else still carries a factor of $h$. So the derivative of $x^3$ should be $3x^2$, which is what the tracer drew.</p>
+    <p>Past three dimensions we can't draw the cube, but the counting carries over. For $x^n$ we need the expansion of $(x+h)^n$, and only its first two terms matter:</p>
+    <div class="derivation" data-stepwise>
+      <div class="step"><div>$$(x+h)^n = \underbrace{(x+h)(x+h)\cdots(x+h)}_{n \text{ factors}}$$</div><div class="why">definition of the $n$-th power</div></div>
+      <div class="step"><div>$$= x^n + n\,x^{n-1}h + (\text{terms with } h^2, h^3, \ldots)$$</div><div class="why">multiplying out, each term picks $x$ or $h$ from every factor. Picking $h$ from none gives $x^n$; picking it from exactly one of the $n$ factors gives $n$ copies of $x^{n-1}h$; every other term has at least two $h$'s</div></div>
+      <div class="step"><div>$$\frac{(x+h)^n - x^n}{h} = n\,x^{n-1} + (\text{terms with } h, h^2, \ldots)$$</div><div class="why">subtract $x^n$ and divide by $h \neq 0$: every leftover term keeps at least one factor of $h$</div></div>
+      <div class="step"><div>$$\frac{d}{dx}\,x^n = n\,x^{n-1}$$</div><div class="why">let $h \to 0$: every term containing $h$ vanishes</div></div>
+    </div>
+    <p>This is the <strong>power rule</strong>, and it is the growing square in disguise: the $n$ copies of $x^{n-1}h$ are the $n$ slabs, and the higher-order terms are the rods and corners. The derivation as written works for whole numbers $n \ge 1$. The rule holds for every real exponent when $x > 0$ (for example $\frac{d}{dx}\sqrt{x} = \frac{1}{2}x^{-1/2}$), but proving that needs the tools of Part 2.</p>
+    <p>Now we can close the loop on the opening question. The stone's speed is $s'(t) = 9.8t$: 9.8 m/s after one second, 19.6 m/s after two, 29.4 m/s after three. It grows by the same 9.8 m/s every second, and that steady rate of change of speed is the acceleration $g$, a derivative of a derivative. Because the speed grows in a straight line from 0, the average speed over the first two seconds is halfway between 0 and 19.6, which is 9.8 m/s. That is why the tempting answer from section 1 was off by a factor of exactly two.</p>
+    <p>One honest caveat. Real stones feel air resistance, which grows with speed, so real speeds fall below $9.8t$ and eventually level off. The derivative computed the model's speed exactly; the model $s = 4.9t^2$ is what's approximate.</p>
+
+    <div class="check"><p>Using only the definition (no power rule), show that the derivative of $f(x) = 3x + 5$ is 3 everywhere. Then explain in one sentence, using the zoom picture, why the answer had to be a constant.</p>
+      <details><summary>Show answer</summary><p>$\frac{3(x+h)+5-(3x+5)}{h} = \frac{3h}{h} = 3$ for every $h \neq 0$, so the limit is 3. A line is already straight; zooming in changes nothing, so its slope is the same everywhere.</p></details></div>
 
     <h2 id="breaks"><span class="num">9</span>Where the derivative breaks</h2>
-    <p>The definition asks for a limit to exist, and sometimes it doesn't. Three ways to fail are worth recognising:</p>
-    <p><strong>Corners.</strong> For $f(x) = |x|$ at 0, the difference quotient is $|h|/h$, which equals $+1$ for $h > 0$ and $-1$ for $h < 0$. Approaching from the right and from the left gives different answers, so there is no single limit and no derivative. You saw this in the zoom widget: the corner never straightens. This isn't exotic. The ReLU function used in nearly every neural network, $\max(0, x)$, has exactly this corner at 0, and deep-learning libraries simply <em>choose</em> a value there.</p>
-    <p><strong>Jumps.</strong> If the function jumps, say a price that steps up at midnight, the difference quotient blows up as $h \to 0$.</p>
-    <p><strong>Vertical tangents.</strong> $f(x) = \sqrt[3]{x}$ is smooth-looking at 0, but its tangent there is vertical, with "infinite slope", so the limit doesn't exist as a number.</p>
+    <p>The definition asks for a limit to exist, and sometimes it doesn't. The figure below shows the three common ways it fails, each at $x = 0$. Instead of one shrinking secant it draws two: one to a point $h$ to the right of 0 and one to the point $h$ to the left. For a derivative to exist, both slopes must settle on the same ordinary number.</p>
+
+    <figure class="fig" id="w-breaks">
+      <div class="fig-stage"><svg role="img" aria-label="A function near 0 with secants to the right and to the left"></svg></div>
+      <div class="fig-bar">
+        <div class="seg" id="br-f" role="group" aria-label="Function"><button data-v="abs" class="on">corner |x|</button><button data-v="jump">jump</button><button data-v="cbrt">vertical ∛x</button></div>
+      </div>
+      <figcaption>Pick a function and drag the right-hand <span class="c-amber">point</span> toward 0; its mirror image follows on the left. Watch whether the two slopes agree, and whether they stay finite.</figcaption>
+    </figure>
+
+    <p>At a <em>corner</em>, like $|x|$ at 0, the difference quotient is $|h|/h$, which is $+1$ for every $h > 0$ and $-1$ for every $h < 0$. The two sides settle, but on different numbers, so there is no single limit and no derivative. You saw the same thing in the zoom figure, where the corner never straightened. This isn't exotic. The ReLU function, $\max(0, x)$, used throughout modern neural networks, has exactly this corner at 0, and deep-learning software picks a value to use there by convention.</p>
+    <p>At a <em>jump</em>, like a price that steps from 0 to 1 at midnight, the function value on one side differs from $f(0)$ by a fixed amount while $h$ shrinks, so one of the slopes is $1/h$, which grows without bound. At a <em>vertical tangent</em>, like $\sqrt[3]{x}$ at 0, the curve is smooth to look at, but both slopes equal $h^{1/3}/h = h^{-2/3}$, which also grows without bound. The tangent line exists; it is vertical, and a vertical line has no slope that is a number.</p>
 
     <h3 id="computer">On a real computer: why you can't just use a tiny h</h3>
-    <p>If the derivative is the limit as $h \to 0$, why not just compute $\frac{f(a+h) - f(a)}{h}$ with a very small $h$, like $10^{-15}$? Try it. The figure below computes the difference quotient of $\sin$ at $a = 1$ <em>live in your browser</em>, in standard double-precision arithmetic, and compares it with the true derivative, $\cos 1$.</p>
-    <figure class="widget wide" id="w-float">
-      <svg></svg>
-      <div class="controls-row">
-        <label>log₁₀ h <input type="range" id="fl-k" min="-16" max="-1" step="0.25" value="-4"></label><output for="fl-k"></output>
-        <span>computed: <output class="readout" id="fl-val"></output></span><span>true cos 1: <output class="readout" id="fl-true"></output></span><span>error: <output class="readout" id="fl-err"></output></span>
-      </div>
-      <figcaption>Error of the difference quotient against h, both on log scales. From the right, shrinking h helps: the error falls in a straight line because it is proportional to h (the "corner" term again). Below about $h = 10^{-8}$ the error <em>rises</em>: $f(a+h)$ and $f(a)$ agree in almost all of their ~16 stored digits, and subtracting them destroys those digits. At $h = 10^{-16}$, the computer can't even tell $1 + h$ from 1, and the quotient is exactly 0.</figcaption>
+    <p>If the derivative is a limit as $h \to 0$, why not compute $\frac{f(a+h) - f(a)}{h}$ with a very small $h$, say $10^{-15}$, and call it done? Try it with $f = \sin$ at $a = 1$, whose true derivative is $\cos 1$. Your browser stores numbers in standard double precision, which keeps about 16 significant decimal digits. Watch what happens to those digits.</p>
+
+    <figure class="fig" id="w-digits">
+      <div class="fig-stage"><svg role="img" aria-label="The digits of sin(1+h) and sin(1), and of the difference quotient compared with cos 1"></svg></div>
+      <div class="fig-bar"><label class="ctl wide">h <input type="range" id="dig-k" min="-16" max="-1" step="1" value="-11" aria-label="exponent of h"><output for="dig-k"></output></label></div>
+      <figcaption>Slide $h$ smaller. The two sines agree in more and more leading digits, every shared digit is lost when we subtract, and the quotient keeps fewer <span class="c-green">correct digits</span>.</figcaption>
     </figure>
-    <p>Two errors fight here. The <em>truncation</em> error, from using a finite $h$, is about $\frac{h}{2}|f''(a)|$ and shrinks with $h$. The <em>rounding</em> error, from subtracting nearly equal numbers, is about $\frac{\epsilon |f(a)|}{h}$, where $\epsilon \approx 2.2 \times 10^{-16}$ is double-precision's relative precision, and it <em>grows</em> as $h$ shrinks. Their sum is smallest near $h \approx \sqrt{\epsilon} \approx 10^{-8}$, giving about 8 correct digits, which is what you see in the figure. This is why machine learning doesn't differentiate networks numerically: it uses exact symbolic rules, the subject of Part 2, organised as backpropagation.</p>
 
-    <h2 id="check"><span class="num">✓</span>Check your understanding</h2>
-    <div class="check"><p><b>1. Predict.</b> A function $f$ has $f(3) = 7$ and $f'(3) = 2$. Without knowing anything else, estimate $f(3.1)$. When would your estimate be poor?</p>
-      <details><summary>Show answer</summary><p>Local linearity gives $f(3.1) \approx f(3) + f'(3)\cdot 0.1 = 7 + 0.2 = 7.2$. The estimate is poor when $f$ curves sharply near 3, that is, when the "corner" (second-order) term is large compared with $f'(3)\,h$, or when 0.1 isn't small at the scale on which $f$ bends.</p></details></div>
-    <div class="check"><p><b>2. Derive.</b> Using only the definition (no power rule), show that the derivative of $f(x) = 3x + 5$ is 3 everywhere. Then explain in one sentence why the answer had to be a constant, using the zoom picture.</p>
-      <details><summary>Show answer</summary><p>$\frac{3(x+h)+5-(3x+5)}{h} = \frac{3h}{h} = 3$ for every $h \neq 0$, so the limit is 3. A line is already straight; zooming in changes nothing, so the slope is the same everywhere.</p></details></div>
-    <div class="check"><p><b>3. Explain the bug.</b> A student computes the derivative of $x^2$ at $x = 5$ by writing $\frac{(5+h)^2 - 25}{h}$ and "plugging in $h = 0$" to get $0/0$, and concludes the derivative doesn't exist. What went wrong, and what is the right answer?</p>
-      <details><summary>Show answer</summary><p>They substituted before simplifying. While $h \neq 0$, the quotient equals $\frac{10h + h^2}{h} = 10 + h$, whose limit as $h \to 0$ is 10. The limit never evaluates the quotient <em>at</em> $h = 0$; it asks what the values approach.</p></details></div>
+    <p>At $h = 10^{-11}$ the two sines agree in their first 10 digits. Subtracting them leaves only the digits that came after, about six, and those were already the least reliable ones, since every stored number is rounded in its last place. Dividing by $h$ can't restore digits that the subtraction destroyed. So making $h$ smaller trades one error for another. Here is the size of the total error over the whole range of $h$, computed live.</p>
 
-    <p class="roadmap"><b>Next, Part 2: the chain rule.</b> What is the derivative of $\sin(x^2)$, a function inside a function? We'll see that sensitivities <em>multiply</em> along a chain, like gears, and that this one rule, applied systematically, is exactly backpropagation.</p>
+    <figure class="fig" id="w-float">
+      <div class="fig-stage"><svg role="img" aria-label="Error of the difference quotient against h, on logarithmic scales"></svg></div>
+      <figcaption>Drag the <span class="c-blue">point</span> along the error curve. Shrinking $h$ helps until about $10^{-8}$; past that, rounding error takes over and the error grows again.</figcaption>
+    </figure>
+
+    <p>Two errors fight. The <em>truncation</em> error comes from using a finite $h$ at all; it is the corner term again, about $\frac{h}{2}|f''(a)|$, where $f''$ is the derivative of the derivative, and it shrinks in proportion to $h$. The <em>rounding</em> error comes from subtracting nearly equal numbers. Each stored value can be off by about $\epsilon\,|f(a)|$, where $\epsilon \approx 2.2 \times 10^{-16}$ is the spacing of double-precision numbers near 1, and dividing by $h$ magnifies that to about $\epsilon\,|f(a)|/h$, which grows as $h$ shrinks. The sum is smallest when the two are about equal, near $h \approx \sqrt{\epsilon} \approx 10^{-8}$, which leaves roughly 8 correct digits. At $h = 10^{-16}$ the computer can't even tell $1 + h$ from 1, the numerator is exactly zero, and the "derivative" comes out as 0.</p>
+    <p>This is why machine learning doesn't differentiate networks with tiny $h$. Instead the computer applies exact differentiation rules, step by step, to the formula the network computes. The most important of those rules is the subject of Part 2.</p>
+
+    <p class="roadmap">Next, Part 2: the chain rule. What is the derivative of $\sin(x^2)$, a function inside a function? Sensitivities turn out to multiply along a chain, like the ratios of meshed gears, and this one rule, applied systematically through a network, is backpropagation.</p>
   </main>
 </div>
 <pre id="__errors"></pre><pre id="__selftest"></pre>
