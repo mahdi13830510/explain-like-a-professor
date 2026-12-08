@@ -16,25 +16,19 @@
 <meta name="twitter:description" content="Trilateration, your phone's clock error, and relativity, explained with figures you can drag.">
 <meta name="twitter:image" content="https://mahdi13830510.github.io/explain-like-a-professor/assets/preview-gps-1.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,650;1,8..60,400&family=Inter:wght@400;500;600;650&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 <link rel="stylesheet" href="styles.css">
 <script defer src="lesson.js"></script>
 <script defer src="widgets.js"></script>
-<style>
-  /* lesson-specific: the iteration table inside the solver widget */
-  .sol-table { overflow-x: auto; margin-top: 8px; }
-  .sol-table table { margin: 0; width: 100%; }
-  .controls-row input[type=radio] { accent-color: var(--accent); margin: 0; }
-</style>
 </head>
 <body>
 <div id="progress"></div>
 <div class="topbar">
   <span class="course">How things work · Satellite navigation</span><span class="spacer"></span>
-  <button class="icon-btn" id="theme-toggle" aria-label="Toggle dark mode">◐ Theme</button>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle dark mode">Theme</button>
 </div>
 
 <div class="layout">
@@ -42,242 +36,289 @@
 
   <main>
     <header class="hero">
-      <div class="kicker">Navigation · A complete lesson</div>
+      <div class="kicker">Navigation · An interactive lesson</div>
       <h1>How GPS Knows Where You Are</h1>
-      <p class="lede">Your phone has no compass pointing at its own coordinates and no map pin built in. All it can do is listen to faint radio voices from space, each saying only “I am here, and it is exactly this time.” From nothing more than that, it works out where it is to within a few metres.</p>
-      <p class="roadmap"><b>The path:</b> what a satellite actually broadcasts → turning a travel time into a distance → one distance is a circle, three pin you down → why the phone's cheap clock ruins this → the fix: treat the clock error as one more unknown, and solve by iteration → why the arrangement of satellites matters → why Einstein had to be built into the satellites → what still goes wrong in a city.
-      <br><b>Assumed:</b> distance = speed × time, Pythagoras, and the idea of solving equations for unknowns. The math stays light, but nothing is hand-waved.</p>
+      <p class="lede">Your phone has no built-in sense of place. All it can do is listen to faint radio signals from satellites that will never hear it back. From those signals alone it works out where it is to within a few metres, and what time it is more precisely than any clock it carries.</p>
     </header>
 
-    <h2 id="problem"><span class="num">1</span>The problem: a phone that knows nothing</h2>
-    <p>Switch on a phone in the middle of a field. It has no idea whether it is in Lisbon or Lagos. It cannot see landmarks, it has no odometer, and nothing inside it measures position directly. Yet within seconds a blue dot appears on the map, usually within a few metres of where you are actually standing. Where does that information come from?</p>
-    <p>Not from the satellites telling the phone where it is. The satellites have no idea the phone exists; they never receive anything from it. GPS is strictly one-way: the satellites broadcast, and any number of receivers listen. That is why a billion phones can use it at once without anything being overloaded, and also why the phone has to do <em>all</em> the work of turning those broadcasts into a position.</p>
-    <p>So the real question of this lesson is: <strong>if all you can do is listen, what could you possibly hear that tells you where you are?</strong> Every step below is the answer to some version of that question, and each one exposes the next problem to solve.</p>
+    <p class="roadmap">We start from a phone that knows nothing and ask what it could learn by listening. Each answer exposes the next problem: travel times become distances, distances become circles, a cheap clock spoils the circles, and the fix turns the clock error into one more unknown to solve for. After that come the things that decide how good the answer is: where the satellites sit in the sky, Einstein's corrections to their clocks, and what buildings do to radio signals. You need distance = speed × time, Pythagoras' theorem, and the idea of solving equations for unknowns. Everything else is built here.</p>
+
+    <h2 id="problem"><span class="num">1</span>A phone that knows nothing</h2>
+    <p>Switch on a phone in the middle of a field. It cannot see landmarks, it has no odometer, and nothing inside it measures position. Yet before long a blue dot appears on the map, usually a few metres from where you are standing. Where did that information come from?</p>
+    <p>A common picture is that the satellites keep track of you: the phone calls up, a satellite works out where the phone is, and sends the answer back. Nothing like that happens. GPS satellites never hear anything from phones and have no idea your phone exists. The system is one-way. The satellites broadcast and any number of receivers listen, which is why billions of devices can use it at once without overloading anything. It is also why the phone has to do all of the work itself.</p>
+    <p>There is a second limit. A radio signal cannot pass through the Earth, so at any moment the phone can hear only the satellites above its horizon. Here is a slice through the planet with the orbit drawn at its real height. (The real constellation spreads its satellites over six tilted orbits, so eight satellites in one ring is a simplification. The scale is right.)</p>
+
+    <figure class="fig" id="w-sky">
+      <div class="fig-stage sq"><svg role="img" aria-label="A slice through the Earth with eight satellites on a ring at GPS altitude; lines of sight join the phone to the satellites above its horizon"></svg></div>
+      <div class="fig-bar"><span class="btnrow"><button class="btn" id="sky-play">Play</button><button class="btn ghost" id="sky-reset">Reset</button></span></div>
+      <figcaption>Drag the phone around the Earth, or press Play to run the clock. The phone can hear only the satellites above its horizon, and none of them can hear the phone.</figcaption>
+    </figure>
+
+    <p>Run the clock and the satellites sweep across the phone's sky. Each one is about 20,200 km above the ground and takes just under 12 hours to go round once. Wherever you put the phone, a few satellites are in view. The real constellation is arranged so that from almost anywhere on Earth at least four are above the horizon at any time, and later on we will find out why four is the number that matters.</p>
+    <p>So here is the question for the whole lesson. If all a phone can do is listen, what could it possibly hear that tells it where it is?</p>
 
     <h2 id="broadcast"><span class="num">2</span>What a satellite actually says</h2>
-    <p>The Global Positioning System is a constellation run by the United States, designed around at least 24 operational satellites (in recent years there have usually been about 31). They orbit about 20,200 km above the ground, which is high enough that each one circles the Earth in just under 12 hours, moving at roughly 3.9 km/s. The orbits are arranged so that, from almost anywhere on Earth at any time, at least four satellites are above the horizon.</p>
-    <p>Each satellite continuously transmits a radio signal that carries, in effect, two pieces of information:</p>
-    <p><strong>“I am here.”</strong> The satellite broadcasts the parameters of its own orbit (called the <em>ephemeris</em>), precise enough that a receiver can calculate where the satellite was at any instant. Ground stations track every satellite and upload fresh orbit data regularly, so this is trustworthy.</p>
-    <p><strong>“It is exactly this time.”</strong> Each satellite carries atomic clocks, and the signal is built so that a receiver can tell precisely when each piece of it left the satellite. Every satellite's clock is monitored from the ground, and small corrections to it are broadcast too, so all the satellites effectively share one very accurate time scale, GPS time.</p>
-    <p>That's all. No satellite says “you are 21,000 km away from me” and none says anything about the receiver. The position must be <em>deduced</em>. The signal is also astonishingly faint by the time it reaches the ground, weaker than the background radio noise around it. A receiver finds it anyway because each satellite repeats a known pseudo-random code: the receiver slides its own copy of the code along in time until it lines up with what it hears, and the amount of sliding needed is what tells it <em>when</em> the signal arrived.</p>
-    <div class="block key"><span class="label">Key idea</span><p>A satellite gives you two facts: where it was, and when it sent the signal. You add a third: when the signal arrived. Everything GPS does is built from those three.</p></div>
+    <p>The Global Positioning System is run by the United States. It was designed around at least 24 satellites, and in recent years about 31 have usually been in service. Each one continuously broadcasts a radio signal that carries two pieces of information.</p>
+    <p>The first is where the satellite is. Ground stations track every satellite and regularly upload a precise description of its orbit, called its <strong>ephemeris</strong>. The satellite repeats this in its broadcast, so a receiver can calculate where the satellite was at any instant.</p>
+    <p>The second is the time. Each satellite carries atomic clocks, and the signal is built so that a receiver can tell exactly when each part of it left the satellite. The ground stations also monitor every satellite clock and broadcast small corrections, so in effect all the satellites share one very precise time scale, called GPS time.</p>
+    <p>That is all. No satellite says how far away you are, and none says anything about you. The position has to be deduced from "I was here" and "I sent this at that moment", plus one thing the receiver measures for itself: when the signal arrived.</p>
+
+    <h3 id="code">Hearing a signal fainter than the noise</h3>
+    <p>Measuring that arrival time is harder than it sounds, because by the time the signal reaches the ground it is weaker than the random radio noise around it. If you plotted what the antenna picks up, you would see noise and no signal at all.</p>
+    <p>The way out is that the receiver knows what to listen for. Each satellite repeats its own fixed pattern of +1s and −1s, called a pseudo-random code: it looks like a run of coin flips, but it is fixed in advance and the receiver has a copy. The receiver slides its copy along in time. At each shift it multiplies the copy by what it hears, value by value, and adds up the products. Where the copy is misaligned, the products are a random mix of signs and mostly cancel. Where it lines up, the code times itself is +1 at every position, and the sum grows large enough to stand out from the noise. Before you try it, look at the top trace: can you see where the code is?</p>
+
+    <figure class="fig" id="w-code">
+      <div class="fig-stage"><svg role="img" aria-label="A noisy received signal, the receiver's copy of the code that can be shifted sideways, and a curve of how well each shift matches"></svg></div>
+      <div class="fig-bar">
+        <span class="btnrow"><button class="btn ghost" id="code-sweep">Try every shift</button></span>
+        <div class="seg" id="code-noise" role="group" aria-label="Noise"><button data-v="noisy" class="on">Buried in noise</button><button data-v="clean">No noise</button></div>
+      </div>
+      <figcaption>Drag the receiver's copy sideways. Each shift you try adds a point to the match curve, and only one shift makes the copy line up with the code hidden in the noise.</figcaption>
+    </figure>
+
+    <p>You can't see the code in the noise, but the sum finds it. This sum is called the <strong>correlation</strong>, and the shift with the largest correlation is the receiver's measurement of when the code arrived. Switch the noise off and the match is exactly 63 at the right shift and −1 at every other one; the code was chosen to have that property. The figure uses a toy code of 63 values. The real civilian code has 1,023 values, called chips, and repeats every millisecond, so each chip lasts just under a microsecond. A longer code adds up more products, and its peak stands further above the noise.</p>
 
     <h2 id="tof"><span class="num">3</span>Time of flight becomes distance</h2>
-    <p>If you know when a signal left and when it arrived, you know how long it travelled. Radio waves travel at the speed of light, and the speed of light is not just measured to high accuracy; since 1983 it has been fixed by the definition of the metre at exactly</p>
+    <p>If you know when a signal left and when it arrived, you know how long it travelled. Radio waves travel at the speed of light, and since 1983 the speed of light has been exact by definition, because the metre is defined from it:</p>
     <div class="eq">$$c = 299{,}792{,}458\ \text{m/s}.$$</div>
-    <p>So the most familiar formula in physics, distance = speed × time, turns a travel time $\Delta t$ into a distance:</p>
-    <div class="eq">$$d = c\,\Delta t.$$</div>
-    <p>Put in some numbers to get a feel for the scale. A satellite directly overhead is about 20,200 km away, so its signal takes $20{,}200{,}000 / 299{,}792{,}458 \approx 0.0674$ s, about <strong>67 milliseconds</strong>, to reach you. A satellite just on the horizon is further away, about 25,800 km, so its signal takes about 86 ms. Every GPS signal you ever receive has been in flight for somewhere in that range.</p>
-    <p>Now turn it around and ask the question that will haunt the rest of this lesson: how much distance does a tiny <em>timing</em> error cost? Light covers $299{,}792{,}458 \times 10^{-9} \approx 0.30$ m in one nanosecond. So:</p>
-    <table>
-      <thead><tr><th>timing error</th><th>distance error $= c \times$ error</th></tr></thead>
-      <tbody>
-        <tr><td>1 nanosecond (10⁻⁹ s)</td><td>≈ 30 cm</td></tr>
-        <tr><td>10 nanoseconds</td><td>≈ 3 m</td></tr>
-        <tr><td>1 microsecond (10⁻⁶ s)</td><td>≈ 300 m</td></tr>
-        <tr><td>1 millisecond (10⁻³ s)</td><td>≈ 300 km</td></tr>
-      </tbody>
-    </table>
-    <p>Notice how brutal that conversion rate is. To know a distance to within a few metres, you need to know the travel time to within about ten <em>billionths</em> of a second. Keep that number in mind; it is the root of the two biggest problems later on.</p>
+    <p>So distance = speed × time turns a travel time $\Delta t$ into a distance $d$:</p>
+    <div class="eq">$$d = c\,\Delta t.$$
+      <p class="gloss">The distance to the satellite is the speed of light times how long the signal was in flight.</p></div>
+    <p>A satellite directly overhead is about 20,200 km away, so its signal is in flight for $20{,}200\ \text{km} \div c \approx 67$ milliseconds. One on the horizon is about 25,800 km away, which takes about 86 ms. Every signal a GPS receiver hears has been travelling for somewhere between those two.</p>
+    <p>What does one such measurement tell you? Only that you are at that distance from the satellite, in some direction. All the points at one distance from the satellite form a sphere around it, and in a slice through the Earth that sphere is a <span class="c-blue">circle</span>.</p>
 
-    <figure class="widget wide" id="w-tof">
-      <svg></svg>
-      <div class="controls-row">
-        <label>measured travel time <input type="range" id="tof-t" min="66" max="88" step="0.01" value="72"></label>
-        <span>Δt = <output class="readout" id="tof-tv"></output> ms</span>
-        <span>d = c·Δt = <output class="readout" id="tof-d"></output> km</span>
-        <button class="btn ghost" id="tof-play">▶ Send a signal</button>
-      </div>
-      <figcaption><b>Drag the travel time.</b> The Earth and the orbit are drawn to scale in a slice through the planet. The satellite (blue) is at 20,200 km altitude; the dashed circle is every point at distance $c\,\Delta t$ from it. Below about 67.4 ms the circle can't reach the ground at all; above about 86 ms the only places it touches are hidden behind the Earth's curve. In between, it crosses the surface at two points (orange) in this slice; in 3-D the sphere meets the surface in a whole ring. One measurement narrows your position down to a curve, not a point. Press “Send a signal” to watch the wavefront expand (slowed down about 50 times).</figcaption>
+    <figure class="fig" id="w-tof">
+      <div class="fig-stage"><svg role="img" aria-label="Scale drawing of the Earth and a GPS satellite, with a circle of radius equal to the measured distance"></svg></div>
+      <div class="fig-bar"><span class="btnrow"><button class="btn ghost" id="tof-send">Send a signal</button></span></div>
+      <figcaption>Drag the bottom of the circle to change the measured travel time. You could be anywhere the circle meets the ground and the satellite is still above the horizon (drawn to scale).</figcaption>
     </figure>
 
-    <div class="block warn"><span class="label">Careful · what “knowing the time” means</span>
-      <p>The satellite stamps the <em>departure</em> time with its atomic clock. The <em>arrival</em> time can only be read from the clock inside the receiver. The formula $d = c\,\Delta t$ silently assumes those two clocks agree. Hold on to that assumption: section 5 is what happens when it is false, which, for a phone, it always is.</p></div>
+    <p>Make the circle smaller than about 67 ms and it never reaches the ground. Make it larger than about 86 ms and it meets the ground only where the satellite is below the horizon, where its signal could not have been heard. In between, the circle cuts the surface at <span class="c-red">two points</span> in this slice. In three dimensions the sphere cuts the Earth's surface in a whole ring. One measurement narrows the position down to a curve, not a point, so we will need more satellites.</p>
+
+    <h3 id="ns">How precisely the time must be known</h3>
+    <p>Before adding satellites, turn the formula around and ask how much distance a small timing error costs. Light covers $299{,}792{,}458 \times 10^{-9} \approx 0.30$ m in one nanosecond, a billionth of a second. So a nanosecond of timing error is about 30 cm of distance error, and a microsecond, a thousand times longer, is about 300 m.</p>
+
+    <figure class="fig" id="w-ns">
+      <div class="fig-stage"><svg role="img" aria-label="A logarithmic scale from a tenth of a nanosecond to a millisecond, with the matching distance light travels written underneath"></svg></div>
+      <figcaption>Drag along the scale. Each step is ten times the last; underneath is the distance light covers in that time. Find how small the timing error must be to land in the few metres a map needs.</figcaption>
+    </figure>
+
+    <p>For a position good to a few metres, the travel time has to be right to within about ten nanoseconds. Keep that conversion rate in mind, 30 cm per nanosecond, because both of the big problems later in this lesson come from it.</p>
+    <p>There is also an assumption hiding in $d = c\,\Delta t$. The departure time is stamped by the satellite's atomic clock, but the arrival time can only be read from the clock inside the receiver. The formula gives the right distance only if those two clocks agree to within nanoseconds. For a phone they don't, and section 5 is about what that does.</p>
+
+    <div class="check"><p>A receiver measures one signal's travel time as 72.000 ms. A second, sloppier measurement of the same signal reads 72.010 ms. How far apart are the two distances they imply?</p>
+      <details><summary>Show answer</summary><p>The times differ by 0.010 ms = 10 µs. At about 300 m per microsecond, that is 10 × 300 m = 3 km. A difference in the fifth significant figure of the time moves you across a small town.</p></details></div>
 
     <h2 id="trilateration"><span class="num">4</span>From distances to a position: trilateration</h2>
-    <p>Suppose for now that the clocks are perfect, so each satellite gives us a true distance. What does one distance tell us?</p>
-    <p>It tells us we are somewhere on the set of points at that distance from the satellite. To keep pictures readable, this section works in a flat, two-dimensional toy world: three radio transmitters at known positions spread over a region about 60 km across. In two dimensions, “all points at distance $d$ from a transmitter” is a <strong>circle</strong>. (In three dimensions it is a sphere; we'll come back to that.) The geometry is the same as with satellites; only the scale changes, and the numbers in the figures are illustrative.</p>
-    <p>One circle leaves infinitely many possibilities. Add a second transmitter and you must also be on its circle, so you are at a point where the two circles cross. Two circles generally cross at <strong>two</strong> points, mirror images across the line joining the transmitters. A third circle breaks the tie: only one of the two candidates is also at the right distance from the third transmitter. Finding a position from distances like this is called <strong>trilateration</strong>. (It's often mistakenly called triangulation, which means finding a position from measured <em>angles</em>; GPS never measures an angle.)</p>
+    <p>Suppose for the moment that the clocks are perfect, so each satellite gives a true distance. One distance put us on a sphere. What does a second one add?</p>
+    <p>To keep the pictures readable, this section works in a flat toy world: three radio transmitters at known positions, <span class="c-blue">A</span>, <span class="c-purple">B</span> and <span class="c-green">C</span>, in a region about 60 km across, with a phone somewhere among them. In two dimensions the points at a given distance from a transmitter form a circle instead of a sphere. The reasoning is the same as with satellites; only the dimension and the scale change, and the numbers are illustrative.</p>
+    <p>Before you look, try to answer this: you are 25 km from transmitter A and 20 km from transmitter B. How many places could you be?</p>
 
-    <figure class="widget wide" id="w-tri">
-      <svg></svg>
-      <div class="controls-row">
-        <span>use</span>
-        <label><input type="radio" name="tri-n" value="1"> 1 transmitter</label>
-        <label><input type="radio" name="tri-n" value="2"> 2</label>
-        <label><input type="radio" name="tri-n" value="3" checked> 3</label>
-        <span>possible positions: <output class="readout" id="tri-count"></output></span>
-      </div>
-      <figcaption><b>Drag the phone (black ring) and the transmitters (A, B, C).</b> Each circle is centred on a transmitter, with radius equal to the measured distance to the phone. With one transmitter the phone could be anywhere on the circle. With two, the candidates (orange) are the two crossings. With three, exactly one point lies on all three circles, and it is where the phone is. Try lining up A, B and the phone, and watch the two crossings of A and B merge into one point that's very sensitive to small changes; section 7 is about exactly that.</figcaption>
+    <figure class="fig" id="w-tri">
+      <div class="fig-stage"><svg role="img" aria-label="Toy world with three transmitters and a phone; circles around the transmitters with radius equal to their distance to the phone"></svg></div>
+      <div class="fig-bar"><div class="seg" id="tri-n" role="group" aria-label="Number of distances"><button data-v="1">One distance</button><button data-v="2" class="on">Two</button><button data-v="3">Three</button></div></div>
+      <figcaption>Drag the phone or any transmitter, and switch between one, two and three distances. Two circles usually cross twice; the third decides which crossing is real.</figcaption>
     </figure>
 
-    <p>How does a computer find the crossing point? Write the phone's unknown position as $p = (x, y)$ and transmitter $i$'s known position as $s_i = (x_i, y_i)$. Each measured distance $d_i$ gives one equation, straight from Pythagoras:</p>
-    <div class="eq">$$d_i = \lvert p - s_i \rvert = \sqrt{(x - x_i)^2 + (y - y_i)^2}, \qquad i = 1, 2, 3.$$</div>
-    <p>Two unknowns, $x$ and $y$; three equations. The square roots make the equations nonlinear (that's why two circles can cross twice), so there's no single neat formula like solving $2x = 6$. We'll see how a receiver actually solves this kind of system in section 6, because the next problem changes the equations first.</p>
-    <p><strong>In three dimensions</strong>, each distance puts you on a sphere. Two spheres meet in a circle; a third sphere cuts that circle at two points. With satellites, one of the two points is usually absurd (far out in space, or moving at an impossible speed), so in principle three satellites and perfect clocks would be enough. That “in principle” is about to collapse.</p>
+    <p>Two places. Two circles generally cross at two points, mirror images of each other across the line joining the transmitters. A third distance breaks the tie, because only one of the two candidates is also at the right distance from the third transmitter. Finding a position from distances like this is called <strong>trilateration</strong>. People often call it triangulation, but triangulation means finding a position from measured angles, and GPS never measures an angle.</p>
+    <p>Now drag A, B and the phone into a straight line. The two crossings merge into a single point where the circles barely touch, and a tiny change in either distance moves that point a long way. Hold on to that; section 7 turns it into a number.</p>
+
+    <h3 id="lines">How a computer finds the crossing</h3>
+    <p>Pictures are fine for people, but a receiver needs arithmetic. Write the phone's unknown position as $p = (x, y)$ and transmitter $i$'s known position as $s_i = (x_i, y_i)$. Pythagoras' theorem turns each measured distance $d_i$ into an equation:</p>
+    <div class="eq">$$d_i^2 = (x - x_i)^2 + (y - y_i)^2, \qquad i = 1, 2, 3.$$</div>
+    <p>The unknowns $x$ and $y$ appear squared, so these equations are not linear, and that is exactly why two circles can cross twice. But there is a neat way round it. Expand two of the equations and subtract one from the other:</p>
+    <div class="derivation" data-stepwise>
+      <div class="step"><div>$$d_1^2 = x^2 - 2x x_1 + x_1^2 + y^2 - 2y y_1 + y_1^2$$</div><div class="why">expand both squares for transmitter 1</div></div>
+      <div class="step"><div>$$d_2^2 = x^2 - 2x x_2 + x_2^2 + y^2 - 2y y_2 + y_2^2$$</div><div class="why">the same for transmitter 2</div></div>
+      <div class="step"><div>$$d_1^2 - d_2^2 = 2x(x_2 - x_1) + 2y(y_2 - y_1) + x_1^2 + y_1^2 - x_2^2 - y_2^2$$</div><div class="why">subtract: $x^2$ and $y^2$ appear once in each equation, so they cancel</div></div>
+      <div class="step"><div>$$2(x_2 - x_1)\,x + 2(y_2 - y_1)\,y = d_1^2 - d_2^2 + x_2^2 + y_2^2 - x_1^2 - y_1^2$$</div><div class="why">collect terms: $x$ and $y$ now appear only to the first power, so this is the equation of a straight line</div></div>
+    </div>
+    <p>Which straight line? Both crossing points of the two circles satisfy both circle equations, so they satisfy the difference too. It is the line through the two crossings. Doing the same with transmitters 1 and 3 gives a second line, and two lines that aren't parallel cross at exactly one point, which ordinary elimination finds. Predict where they cross before you drag.</p>
+
+    <figure class="fig" id="w-lines">
+      <div class="fig-stage"><svg role="img" aria-label="Three circles and the two straight lines obtained by subtracting pairs of circle equations, crossing at the phone"></svg></div>
+      <figcaption>Drag the phone. Each straight line comes from subtracting one circle's equation from another's, and it passes through both places where those two circles cross.</figcaption>
+    </figure>
+
+    <p>Wherever the phone goes, the two lines meet exactly at it. Three circles became two straight lines, and two lines became one point.</p>
+    <p>In three dimensions every distance gives a sphere. Two spheres meet in a circle, and a third sphere cuts that circle at two points. One of the two is usually absurd, far out in space, so three satellites with perfect clocks would be enough in principle. That "in principle" is about to fall apart.</p>
 
     <h2 id="clock"><span class="num">5</span>The clock problem</h2>
-    <p>Each GPS satellite carries atomic clocks (rubidium or caesium), and the ground segment measures their tiny remaining errors and broadcasts corrections. A phone cannot carry an atomic clock. It keeps time with a quartz crystal oscillator, the same technology as a wristwatch, and quartz is good at counting seconds but nowhere near good enough to time light. Its exact rate depends on temperature, age and manufacturing, and an error of around one part in a million is a realistic order of magnitude (an illustrative figure; it varies between devices). One part in a million means the phone's clock gains or loses about 1 microsecond every second, and from the table above, one microsecond is 300 metres.</p>
-    <p>Even setting the phone's clock from the mobile network doesn't come close: that is accurate to perhaps milliseconds, and a millisecond is 300 km. So the honest position is: <strong>the phone does not know the current time to anywhere near the accuracy GPS needs.</strong></p>
-    <p>Let's see exactly what that does to the measurements. Call the receiver's clock error $b$ (for <em>bias</em>): when true GPS time is $t$, the phone's clock reads $t + b$. The phone measures arrival on its own clock and subtracts the departure time stamped by the satellite:</p>
+    <p>The satellites carry atomic clocks, and the ground keeps measuring and broadcasting their tiny remaining errors. A phone cannot carry an atomic clock. It keeps time with a quartz crystal, the same technology as a wristwatch, which is excellent for counting seconds and hopeless for timing light. Its exact rate shifts with temperature and age. A drift of around one part in a million is a realistic order of magnitude for the crystal in a phone (the figure varies between devices), and one part in a million means gaining or losing about a microsecond every second. A microsecond is 300 m.</p>
+    <p>Setting the clock over the internet or the phone network doesn't rescue it: those time services are typically good to milliseconds, not nanoseconds, and a millisecond is 300 km. The phone does not know the time to anywhere near the accuracy GPS needs.</p>
+    <p>Let's see exactly what the bad clock does to a measurement. Call the receiver's clock error $b$, for bias: when true GPS time is $t$, the phone's clock reads $t + b$. The phone reads the arrival time on its own clock and subtracts the departure time stamped by the satellite.</p>
 
     <div class="derivation" data-stepwise>
-      <div class="step"><div>$$\Delta t_i^{\text{measured}} = \big(t^{\text{arrive}}_i + b\big) - t^{\text{depart}}_i$$</div><div class="why">arrival is read on the phone's clock, which is off by $b$; departure comes from the satellite's (corrected) atomic clock</div></div>
+      <div class="step"><div>$$\Delta t_i^{\text{measured}} = \big(t^{\text{arrive}}_i + b\big) - t^{\text{depart}}_i$$</div><div class="why">arrival is read on the phone's clock, which is off by $b$; departure comes from the satellite's corrected atomic clock</div></div>
       <div class="step"><div>$$= \underbrace{\big(t^{\text{arrive}}_i - t^{\text{depart}}_i\big)}_{\text{true travel time}} + b$$</div><div class="why">regroup: the true flight time plus the clock error</div></div>
-      <div class="step"><div>$$\rho_i = c\,\Delta t_i^{\text{measured}} = c\,(\text{true travel time}) + c\,b$$</div><div class="why">multiply by $c$ to turn the time into a distance, as in section 3</div></div>
-      <div class="step"><div>$$\rho_i = \lvert p - s_i \rvert + c\,b$$</div><div class="why">$c \times$ true travel time is the true distance from the satellite at $s_i$ to the phone at $p$</div></div>
+      <div class="step"><div>$$\rho_i = c\,\Delta t_i^{\text{measured}} = c \times (\text{true travel time}) + c\,b$$</div><div class="why">multiply by $c$ to turn the time into a distance, as in section 3</div></div>
+      <div class="step"><div>$$\rho_i = \lvert p - s_i \rvert + c\,b$$</div><div class="why">$c$ times the true travel time is the true distance from the satellite at $s_i$ to the phone at $p$</div></div>
     </div>
 
-    <div class="block def"><span class="label">Definition · pseudorange</span>
-      <p>The <strong>pseudorange</strong> to satellite $i$ is the distance the receiver computes from its own clock, $\rho_i = c \times (\text{arrival time on receiver clock} - \text{departure time})$. It equals the true range $\lvert p - s_i\rvert$ plus $c\,b$, where $p$ is the receiver's position, $s_i$ the satellite's position at departure, and $b$ the receiver's clock error in seconds. “Pseudo” because it is not the true distance, and the error is not random: <em>it is the same $c\,b$ for every satellite</em>, since all arrival times are read from the same faulty clock.</p></div>
+    <div class="block def"><span class="label">Definition</span>
+      <p>The <strong>pseudorange</strong> $\rho_i$ to satellite $i$ is the distance the receiver computes using its own clock: $c$ times (arrival time on the receiver's clock minus departure time). It equals the true distance $\lvert p - s_i\rvert$ plus $c\,b$, where $p$ is the receiver's position, $s_i$ the satellite's position when it sent the signal, and $b$ the receiver's clock error in seconds.</p></div>
 
-    <p>That last point is the hinge of the whole lesson. If $b$ is 10 µs, then every pseudorange is about 3 km too long, all by the same amount. Draw circles with those radii and they no longer meet at the phone. They all swell together and overlap in a little curved triangle, and no single point is on all three.</p>
+    <p>"Pseudo" because it is not the true distance. But the error has a special shape: all the arrival times are read from the same faulty clock, so every pseudorange is too long by the same amount, $c\,b$. If $b$ is 6 µs, every range is 1.8 km too long. If every circle grows by the same amount, do they still meet at a point?</p>
 
-    <figure class="widget wide" id="w-clock">
-      <svg></svg>
-      <div class="controls-row">
-        <label>phone clock error b <input type="range" id="clk-b" min="-12" max="12" step="0.1" value="6"></label>
-        <span>b = <output for="clk-b"></output> µs</span>
-        <span>every range off by c·b = <output class="readout" id="clk-cb"></output> km</span>
-      </div>
-      <figcaption><b>Slide the clock error.</b> The dashed circles are the true distances, which meet at the phone. The solid circles are the pseudoranges, each inflated (or shrunk) by the <em>same</em> amount $c\,b$. At $b = 0$ they meet at the phone; for any other value they don't meet at all. A negative error (clock running behind) shrinks every circle, which can leave them not even touching. The toy world is about 60 km wide, so these few-microsecond errors give errors of kilometres.</figcaption>
+    <figure class="fig" id="w-clock">
+      <div class="fig-stage"><svg role="img" aria-label="Three true-distance circles meeting at the phone, and three pseudorange circles, each larger by the same amount"></svg></div>
+      <div class="fig-bar"><label class="ctl wide">phone's clock error b <input type="range" id="clk-b" min="-8" max="12" step="0.1" value="6"><output for="clk-b"></output></label></div>
+      <figcaption>Slide the phone's clock error. Every pseudorange circle grows or shrinks by the same amount, $c\,b$, and for any error other than zero the three no longer meet at a single point.</figcaption>
     </figure>
 
-    <p>So a naive receiver is stuck. It has three circles that don't intersect and no idea which way to correct them. But notice what the widget shows: the circles aren't wrong in random ways. They're all wrong by one shared number. That's the clue.</p>
+    <p>They don't. Grow the circles together and they overlap in a small curved triangle with no point on all three; shrink them and they may not even touch. A naive receiver is stuck with three circles that disagree and no idea which way to correct them. Yet the circles are not wrong in random ways. They are all wrong by one shared number, the <span class="c-amber">extra length $c\,b$</span>, and that is the clue.</p>
 
-    <h3 id="cancel">The bias cancels in differences</h3>
-    <p>Before fixing the problem, it's worth seeing a neat consequence of “same error for everyone”. Subtract two pseudoranges:</p>
+    <h3 id="cancel">The clock error cancels in differences</h3>
+    <p>Before using the clue, look at one consequence of "the same error for every satellite". Subtract two pseudoranges:</p>
     <div class="derivation" data-stepwise>
       <div class="step"><div>$$\rho_1 - \rho_2 = \big(\lvert p - s_1\rvert + c\,b\big) - \big(\lvert p - s_2\rvert + c\,b\big)$$</div><div class="why">write out both pseudoranges</div></div>
-      <div class="step"><div>$$= \lvert p - s_1\rvert - \lvert p - s_2\rvert$$</div><div class="why">the $c\,b$ terms are identical, so they cancel exactly, whatever $b$ is</div></div>
+      <div class="step"><div>$$= \lvert p - s_1\rvert - \lvert p - s_2\rvert$$</div><div class="why">the two $c\,b$ terms are identical, so they cancel, whatever $b$ is</div></div>
     </div>
-    <p>The difference of two pseudoranges is exactly the difference of the two <em>true</em> ranges. The bad clock has dropped out. Geometrically, “my distance to $s_1$ minus my distance to $s_2$ equals a known number” describes a hyperbola (a hyperboloid in 3-D), not a circle. With $n$ satellites you get $n-1$ independent differences, and each pins you to a hyperbola. In 2-D you need two differences to locate a point, so three transmitters; in 3-D you need three differences, so four satellites. Either way, giving up on knowing the clock costs exactly one extra measurement. The next section gets to the same count by a route that's easier to compute.</p>
+    <p>The difference of two pseudoranges is exactly the difference of the two true distances. So even a receiver with a terrible clock knows something exactly: how much closer it is to A than to B. You can watch this in the toy world. Changing $b$ grows and shrinks all the circles together, so the <span class="c-red">points where two circles cross</span> move. Where can they go?</p>
+
+    <figure class="fig" id="w-hyper">
+      <div class="fig-stage"><svg role="img" aria-label="Pseudorange circles for a variable clock error; their pairwise crossings slide along two fixed curves that meet at the phone"></svg></div>
+      <div class="fig-bar"><label class="ctl wide">clock error b <input type="range" id="hyp-b" min="-10" max="30" step="0.1" value="8"><output for="hyp-b"></output></label></div>
+      <figcaption>Slide the clock error. The circles swell and shrink, but the points where two of them cross only slide along a fixed curve, and the two curves meet at the phone.</figcaption>
+    </figure>
+
+    <p>The crossing of A's and B's circles can only slide along one fixed curve, because every point on it has the same difference between its distance to A and its distance to B. A curve of points whose distances to two fixed points differ by a fixed amount is called a <strong>hyperbola</strong> (in three dimensions, a hyperboloid). Each pair of transmitters gives one, and the phone sits where they cross. In two dimensions you need two such curves, so three transmitters; in three dimensions you need three, so four satellites. Giving up on knowing the time costs exactly one extra measurement. The next section reaches the same count by a route that is easier to compute with.</p>
 
     <h2 id="fix"><span class="num">6</span>The fix: make the clock error an unknown</h2>
-    <p>Here is the idea that makes GPS work, and it's almost cheeky. We don't know $b$. We don't know $x$ or $y$ either. So stop treating $b$ as an annoying error and treat it as <strong>one more unknown to solve for</strong>, exactly like the coordinates. Every measurement is an equation:</p>
-    <div class="eq">$$\rho_i = \sqrt{(x - x_i)^2 + (y - y_i)^2} + c\,b, \qquad i = 1, 2, \dots$$</div>
-    <p>In the 2-D toy world there are now three unknowns, $(x, y, b)$, so we need three transmitters. In the real 3-D world the unknowns are $(x, y, z, b)$, four of them, and that is why a GPS receiver needs signals from <strong>at least four satellites</strong>. The fourth satellite is not there to make the position more precise; it is there to work out what time it is.</p>
-    <div class="block key"><span class="label">Key idea</span><p>A receiver doesn't need an accurate clock. It needs one more satellite. Solving for the clock error turns a cheap phone into a timing instrument as good as the satellites' atomic clocks, for as long as it keeps solving. As a side effect, GPS is one of the most widely used ways of distributing precise time, to phone networks and power grids among others.</p></div>
+    <p>Here is the idea that makes GPS work, and it is almost cheeky. We don't know $b$. We don't know $x$ or $y$ either. So stop treating $b$ as an annoying error and treat it as one more unknown to solve for, exactly like the coordinates. Each measurement gives one equation:</p>
+    <div class="eq">$$\rho_i = \sqrt{(x - x_i)^2 + (y - y_i)^2} + c\,b, \qquad i = 1, 2, \dots$$
+      <p class="gloss">Measured pseudorange = true distance from the unknown position + the same unknown clock offset for every satellite.</p></div>
+    <p>In the toy world the unknowns are $(x, y, b)$, three of them, so three transmitters are needed. In the real world they are $(x, y, z, b)$, four of them, and that is why a GPS receiver needs at least four satellites. The fourth satellite does not sharpen the position. It tells the receiver what time it is.</p>
+    <div class="block key"><span class="label">Key idea</span><p>A receiver doesn't need an accurate clock; it needs one more satellite. As long as it keeps solving, a phone with a cheap quartz crystal knows GPS time very precisely, which is why GPS is also used to distribute time to things like phone networks and power grids.</p></div>
 
-    <h3 id="iterate">Solving it: guess, linearise, correct, repeat</h3>
-    <p>We still have a system of nonlinear equations (those square roots again). Receivers solve it the way you'd find your way in fog: start with a guess, see how wrong it is, take a step that should fix it, and repeat. The trick is that <em>near</em> the guess, the equations are almost linear, and linear equations are easy.</p>
-    <p>Take a guess $\hat p$ for the position and $\hat b$ for the clock error. From the guess we can <em>predict</em> what each pseudorange should be, $\hat\rho_i = \lvert \hat p - s_i\rvert + c\hat b$, and compare it with what we measured. The mismatch $r_i = \rho_i - \hat\rho_i$ is called the <strong>residual</strong>. Now ask: how would the predicted range change if we nudged the guess?</p>
+    <div class="check"><p>A ship knows it is on the sea surface, so (treating the local sea as flat) its height is known, but its receiver has a quartz clock. How many satellites does it need for a fix? Count unknowns and equations.</p>
+      <details><summary>Show answer</summary><p>The unknowns are the two horizontal coordinates and the clock error, three in all, since the height is known. Each satellite gives one pseudorange equation, so three satellites are enough. That is exactly the toy world of this lesson. Real receivers do use a known height like this when fewer than four satellites are visible.</p></details></div>
 
-    <div class="derivation" data-stepwise>
-      <div class="step"><div>$$\lvert \hat p + \Delta p - s_i\rvert \approx \lvert \hat p - s_i\rvert + u_i \cdot \Delta p$$</div><div class="why">moving by a small step $\Delta p$ changes your distance from the satellite only by the part of the step that points along the line of sight; $u_i$ is the unit vector from $s_i$ towards $\hat p$, and $u_i \cdot \Delta p$ is that part (a sideways step barely changes the distance)</div></div>
-      <div class="step"><div>$$\rho_i \approx \lvert \hat p - s_i\rvert + u_i \cdot \Delta p + c\,(\hat b + \Delta b)$$</div><div class="why">substitute into the pseudorange equation, with the unknown clock error written as guess plus correction</div></div>
-      <div class="step"><div>$$r_i = \rho_i - \hat\rho_i \approx u_i \cdot \Delta p + c\,\Delta b$$</div><div class="why">subtract the predicted range $\hat\rho_i$: what's left is linear in the corrections $\Delta p$ and $\Delta b$</div></div>
-      <div class="step"><div>$$\begin{pmatrix} r_1 \\ r_2 \\ r_3 \end{pmatrix} = \begin{pmatrix} u_{1x} & u_{1y} & c \\ u_{2x} & u_{2y} & c \\ u_{3x} & u_{3y} & c \end{pmatrix} \begin{pmatrix} \Delta x \\ \Delta y \\ \Delta b \end{pmatrix}$$</div><div class="why">one row per transmitter: a system of three <em>linear</em> equations in three unknowns, solvable by ordinary elimination</div></div>
-      <div class="step"><div>$$\hat p \leftarrow \hat p + \Delta p, \qquad \hat b \leftarrow \hat b + \Delta b$$</div><div class="why">apply the corrections and repeat from the top; each pass the linear approximation is better, because the guess is closer</div></div>
-    </div>
+    <h3 id="iterate">Solving it: guess, check, correct</h3>
+    <p>The equations still contain square roots, so they are still nonlinear. There are closed-form tricks for this particular system, but the standard method, and the one that copes with any number of satellites, is to start from a guess, see how wrong it is, correct it, and repeat. It rests on one geometric fact about distances.</p>
+    <p>Suppose the receiver's current guess for its position is $\hat p$, and it considers moving by a small step $\Delta p$. How does its distance to a satellite change? Let $u$ be the unit vector (an arrow of length 1) pointing from the satellite towards $\hat p$. The part of the step that points along $u$ is the dot product $u \cdot \Delta p$: the full length of the step if it points straight away from the satellite, zero if it points sideways, and in between the step's length times the cosine of the angle between them. Predict before you drag: if you step sideways, at right angles to the line to the satellite, how much does your distance to it change?</p>
 
-    <p>Notice the matrix's last column: every entry is the same $c$. That column is the clock error at work, adding the same amount to every range, exactly as in the pseudorange definition. The first columns are the directions to the transmitters, so the matrix is a portrait of the geometry. Section 7 shows that this geometry decides how well the system can be solved.</p>
-    <p>This procedure is called <em>Gauss–Newton</em> iteration (with more measurements than unknowns, each step is a least-squares fit, which a real receiver uses to average over all the satellites it can hear). It is the same idea as Newton's method for finding roots: replace a curve by its tangent line, jump to where the tangent says the answer is, repeat.</p>
-
-    <div class="block example"><span class="label">Worked example · three transmitters, a 10-microsecond clock error</span>
-      <p>Transmitters at A = (8, 34), B = (54, 36), C = (30, 4), in km. The phone is really at (34, 22), and its clock is 10 µs fast, so every pseudorange is $c \times 10\ \mu\text{s} = 2.998$ km too long. The true distances are 28.636, 24.413 and 18.439 km; the measured pseudoranges are 31.634, 27.411 and 21.437 km. The receiver knows only those, plus the transmitter positions.</p>
-      <p>Start by guessing the centre of the three transmitters, (30.67, 24.67), with $b = 0$. Then iterate:</p>
-      <table>
-        <thead><tr><th>step</th><th>guess $x$ (km)</th><th>guess $y$ (km)</th><th>guess $b$ (µs)</th><th>position error</th></tr></thead>
-        <tbody>
-          <tr><td>0</td><td>30.667</td><td>24.667</td><td>0.000</td><td>4.27 km</td></tr>
-          <tr><td>1</td><td>33.842</td><td>22.111</td><td>10.711</td><td>193 m</td></tr>
-          <tr><td>2</td><td>33.9996</td><td>22.0004</td><td>10.0019</td><td>0.57 m</td></tr>
-          <tr><td>3</td><td>34.0000</td><td>22.0000</td><td>10.0000</td><td>0.004 mm</td></tr>
-        </tbody>
-      </table>
-      <p>Three steps from a guess kilometres off to the exact answer, clock error included. Look at how the error shrinks: 4 km, 0.2 km, 0.0006 km. Each error is roughly proportional to the <em>square</em> of the one before, so the number of correct digits roughly doubles per step. That's the signature of Newton-style methods, and it's because the linear approximation's mistake shrinks with the square of the distance from the answer. A real receiver also has a great head start: once it has a fix, the previous one is an excellent first guess.</p></div>
-
-    <figure class="widget wide" id="w-solve">
-      <svg></svg>
-      <div class="controls-row">
-        <label>true clock error b <input type="range" id="sol-b" min="-12" max="12" step="0.1" value="10"></label>
-        <output for="sol-b"></output><span>µs</span>
-        <button class="btn" id="sol-run">Solve for clock error</button>
-        <button class="btn ghost" id="sol-step">One step</button>
-        <button class="btn ghost" id="sol-reset">Reset</button>
-      </div>
-      <div class="controls-row"><span id="sol-msg" class="readout"></span></div>
-      <figcaption><b>Press “Solve for clock error” and watch the iterations.</b> The orange cross is the receiver's current guess; the solid circles are the pseudoranges with the guessed clock error removed ($\rho_i - c\hat b$). As the guess for $b$ improves, the circles shrink (or grow) until all three meet, and they meet at the phone. The table under the plot records every step. Drag the phone or the transmitters, then solve again; with three transmitters that aren't nearly in a line, it converges in a handful of steps.</figcaption>
+    <figure class="fig" id="w-step">
+      <div class="fig-stage"><svg role="img" aria-label="A satellite, a guessed position and a draggable step from it; the part of the step along the line of sight is highlighted and compared with the true change in distance"></svg></div>
+      <figcaption>Drag the tip of the step. The true change in distance is almost exactly the <span class="c-teal">part of the step along the line to the satellite</span>, and the two drift apart only for long sideways steps.</figcaption>
     </figure>
 
-    <div class="block warn"><span class="label">Careful · exactly enough equations can have two answers</span>
-      <p>With exactly as many measurements as unknowns, these nonlinear equations can occasionally have two valid solutions, just as two circles cross twice. Which one the iteration finds depends on the starting guess. In practice receivers usually track more satellites than the minimum, and the extra equations rule the impostor out.</p></div>
+    <p>Hardly at all. A sideways step does change the distance a little, but that change grows with the square of the step: halve the step and it shrinks four times. So for small steps the change in distance is very nearly $u \cdot \Delta p$, and that expression is linear in the step: double the step, double the change. That is the whole trick. Near the guess, the nonlinear equations behave like linear ones, and linear equations are easy.</p>
+    <p>Now apply it to every satellite. From the guess $\hat p$ and a guessed clock error $\hat b$, the receiver can predict each pseudorange, $\hat\rho_i = \lvert \hat p - s_i\rvert + c\hat b$, and compare it with what it measured. The mismatch $r_i = \rho_i - \hat\rho_i$ is called the <strong>residual</strong>.</p>
+
+    <div class="derivation" data-stepwise>
+      <div class="step"><div>$$\lvert \hat p + \Delta p - s_i\rvert \approx \lvert \hat p - s_i\rvert + u_i \cdot \Delta p$$</div><div class="why">the fact from the figure: a small step changes the distance by the part of the step along $u_i$, the unit vector from $s_i$ towards $\hat p$</div></div>
+      <div class="step"><div>$$\rho_i \approx \lvert \hat p - s_i\rvert + u_i \cdot \Delta p + c\,(\hat b + \Delta b)$$</div><div class="why">substitute into the pseudorange equation, writing the unknown clock error as guess plus correction</div></div>
+      <div class="step"><div>$$r_i = \rho_i - \hat\rho_i \approx u_i \cdot \Delta p + c\,\Delta b$$</div><div class="why">subtract the predicted range $\hat\rho_i$: what is left is linear in the corrections $\Delta p$ and $\Delta b$</div></div>
+      <div class="step"><div>$$\begin{pmatrix} r_1 \\ r_2 \\ r_3 \end{pmatrix} = \begin{pmatrix} u_{1x} & u_{1y} & c \\ u_{2x} & u_{2y} & c \\ u_{3x} & u_{3y} & c \end{pmatrix} \begin{pmatrix} \Delta x \\ \Delta y \\ \Delta b \end{pmatrix}$$</div><div class="why">one row per transmitter: three linear equations in three unknowns, solved by elimination as in school algebra</div></div>
+      <div class="step"><div>$$\hat p \leftarrow \hat p + \Delta p, \qquad \hat b \leftarrow \hat b + \Delta b$$</div><div class="why">apply the corrections and go round again; each pass the straight-line approximation is better, because the guess is closer</div></div>
+    </div>
+
+    <p>Look at the last column of the matrix: every entry is the same $c$. That column is the clock error at work, adding the same amount to every range. The other columns hold the directions to the transmitters, so the matrix is a portrait of the geometry, and section 7 will show that the geometry decides how well the system can be solved.</p>
+    <p>This loop is called <strong>Gauss–Newton iteration</strong>. It is Newton's method for several unknowns at once: replace the curved problem by its straight-line approximation at the guess, solve that, move, repeat. Watch it run, starting from the middle of the transmitters with no idea of the clock error. The circles are drawn with the <span class="c-red">current guess</span> for the clock error taken off, so they meet only when that guess is right.</p>
+
+    <figure class="fig" id="w-solve">
+      <div class="fig-stage"><svg role="img" aria-label="Pseudorange circles corrected by the guessed clock error, and the receiver's guess moving towards the phone step by step"></svg></div>
+      <div class="fig-bar">
+        <span class="btnrow"><button class="btn" id="sol-play">Play</button><button class="btn ghost" id="sol-step">Step</button><button class="btn ghost" id="sol-reset">Reset</button></span>
+        <label class="ctl">true clock error <input type="range" id="sol-b" min="-12" max="12" step="0.1" value="10"><output for="sol-b"></output></label>
+      </div>
+      <figcaption>Press Play. Each step corrects the guessed position and clock error together, and the circles close in until all three meet at the phone. Drag a transmitter or the phone to start over.</figcaption>
+    </figure>
+
+    <p>Here are the numbers behind that run. The transmitters are at A = (8, 34), B = (54, 36) and C = (30, 4) km; the phone is really at (34, 22), and its clock is 10 µs fast, so each pseudorange is $c \times 10\ \mu\text{s} = 2.998$ km too long. The true distances are 28.636, 24.413 and 18.439 km, so the measured pseudoranges are 31.634, 27.411 and 21.437 km. The receiver knows only those, plus the transmitter positions. Starting from the centre of the transmitters with $b = 0$:</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>step</th><th class="n">guess x (km)</th><th class="n">guess y (km)</th><th class="n">guess b (µs)</th><th class="n">position error</th></tr></thead>
+      <tbody>
+        <tr><td>0</td><td class="n">30.667</td><td class="n">24.667</td><td class="n">0.000</td><td class="n">4.27 km</td></tr>
+        <tr><td>1</td><td class="n">33.842</td><td class="n">22.111</td><td class="n">10.711</td><td class="n">193 m</td></tr>
+        <tr><td>2</td><td class="n">33.9996</td><td class="n">22.0004</td><td class="n">10.0019</td><td class="n">0.57 m</td></tr>
+        <tr><td>3</td><td class="n">34.0000</td><td class="n">22.0000</td><td class="n">10.0000</td><td class="n">0.004 mm</td></tr>
+      </tbody>
+    </table></div>
+    <p>Look at the last column: 4 km, then 193 m, then 0.57 m. Each error is roughly proportional to the square of the one before, so the number of correct digits roughly doubles with every step. That is the signature of Newton's method, and it comes straight from the figure with the step: the straight-line approximation's mistake shrinks with the square of the distance from the answer. A real receiver also has a head start, since once it has one fix, the previous fix is an excellent first guess for the next.</p>
+    <p>Real receivers usually hear more satellites than they have unknowns. Then the linear system has more equations than unknowns and, because every measurement carries a little noise, no exact solution. Each step instead takes the <strong>least-squares</strong> solution: the correction that makes the sum of the squared residuals as small as possible. That is how a receiver averages over every satellite it can hear.</p>
+
+    <div class="block warn"><span class="label">A trap</span>
+      <p>With exactly as many measurements as unknowns, these nonlinear equations can occasionally have two valid solutions, just as two circles cross twice. Which one the iteration finds depends on the starting guess. Receivers that track more than the minimum number of satellites rule the impostor out, because it fails the extra equations.</p></div>
+
+    <div class="check"><p>A receiver's arrival-time measurements are all late by the same 50 nanoseconds, for every satellite. How large is the error in each range? And how large is the resulting position error, if the receiver solves for its clock?</p>
+      <details><summary>Show answer</summary><p>Each range is off by $50 \times 0.3\ \text{m} = 15$ m. But an error shared by every satellite is indistinguishable from a receiver clock error, so the solver absorbs it into $b$ and the position is unaffected. Only errors that differ between satellites move the position.</p></details></div>
 
     <h2 id="dop"><span class="num">7</span>Geometry matters: dilution of precision</h2>
-    <p>So far the measurements were exact. Real pseudoranges carry small random errors: noise in the receiver, leftover atmospheric delays (section 9), residual satellite clock and orbit errors. If each range is off by a metre or so, is the position also off by a metre or so?</p>
-    <p>It depends on <em>where the satellites are</em>, and the trilateration widget already hinted why. When two circles cross at a wide angle, nudging one circle moves the crossing a little. When they cross at a shallow angle, nearly tangent, the same nudge slides the crossing a long way along the circles. Satellites spread all around the sky give wide crossing angles; satellites bunched in one direction give shallow ones.</p>
-    <p>The clock unknown makes clustering even worse. If every satellite is in roughly the same direction, then moving towards them shortens every range by about the same amount, and that looks almost exactly like a change in the clock error, which also changes every range by the same amount. The receiver can't tell “I moved” from “my clock is off”, so small noise produces big swings in both.</p>
-    <div class="block def"><span class="label">Definition · dilution of precision (DOP)</span>
-      <p>If each range measurement has random error with standard deviation $\sigma$ (independent, equal for all satellites), the position error has a spread of about $\text{DOP} \times \sigma$. The DOP is a pure number computed only from the directions to the satellites, which are the rows $(u_{ix}, u_{iy}, 1)$ of the same matrix as in section 6, with the clock column measured in distance units. Small DOP (near 1 to 2) means good geometry; a large DOP means range errors get magnified. For a 2-D position it's called horizontal DOP, or HDOP.</p></div>
-    <p>DOP is computed from the matrix $H$ whose rows are those direction vectors: $\text{HDOP} = \sqrt{Q_{xx} + Q_{yy}}$, where $Q = (H^{\mathsf T} H)^{-1}$. You don't need the formula to use the widget; it only says “how much does the least-squares solution amplify noise for this arrangement”. The widget checks it the honest way, by simulation.</p>
+    <p>So far the measurements were exact. Real pseudoranges carry small random errors: receiver noise, leftover atmospheric delays, small errors in the broadcast orbits and clocks. If each range is off by a metre or so, is the position also off by a metre or so?</p>
+    <p>It depends on where the satellites are, and you have already had a hint of why. Take just two distances, each known only to within some tolerance. A measurement now says "somewhere in this band" instead of "on this circle", and the phone could be anywhere the <span class="c-red">two bands overlap</span>.</p>
 
-    <figure class="widget wide" id="w-dop">
-      <svg></svg>
-      <div class="controls-row">
-        <button class="btn ghost" id="dop-spread">Spread out</button>
-        <button class="btn ghost" id="dop-cluster">Clustered</button>
-        <button class="btn ghost" id="dop-resample">New noise</button>
-        <label>range noise σ <input type="range" id="dop-sig" min="1" max="10" step="0.5" value="3"></label><output for="dop-sig"></output><span>m</span>
-      </div>
-      <div class="controls-row"><span>HDOP = <output class="readout" id="dop-h"></output></span><span>predicted spread ≈ HDOP·σ = <output class="readout" id="dop-pred"></output> m</span><span>measured RMS error = <output class="readout" id="dop-rms"></output> m</span></div>
-      <figcaption><b>Left:</b> four transmitters around the phone (drag them anywhere). <b>Right:</b> 300 position fixes, each solved from the same four ranges with fresh random noise added (σ metres per range), drawn as errors in metres around the true position; the ellipse encloses about 95% of them in theory. Press “Clustered” and watch the cloud explode into a long streak pointing along the direction of the transmitters, then “Spread out”. The noise is simulated (Gaussian), and the toy-world scale is illustrative.</figcaption>
+    <figure class="fig" id="w-cross">
+      <div class="fig-stage"><svg role="img" aria-label="Two bands of uncertain distance around transmitters A and B, overlapping in a patch around the phone"></svg></div>
+      <figcaption>Drag transmitter B around the phone. Each band is a distance known to within ±1 km (exaggerated for visibility), and the overlap stretches into a long sliver as the crossing angle closes.</figcaption>
     </figure>
 
-    <p>Notice the shape of the cloud when the transmitters are clustered: it stretches <em>along</em> the direction towards them. That's the “moved, or clock off?” confusion made visible. There's a real-world version of this you may never have noticed: all GPS satellites you can see are <em>above</em> you; none is below the horizon. So vertical position is always somewhat confused with clock error, and GPS altitude is typically noticeably less accurate than horizontal position.</p>
+    <p>At a right angle the overlap is a small square, about 2.8 km corner to corner. At a shallow angle it becomes a sliver many times longer, and a small error in either distance slides the answer a long way along it. The ranges were just as good in both cases; only the geometry changed. Satellites spread around the sky give wide crossing angles, and satellites bunched in one part of the sky give shallow ones.</p>
+    <p>The clock unknown makes bunching worse. If every satellite is in roughly the same direction, moving towards them shortens every range by about the same amount. A change in the clock error also changes every range by the same amount. The receiver can barely tell "I moved towards the satellites" from "my clock is off", so small noise produces large swings in both.</p>
+    <p>The factor by which the geometry magnifies range errors has a name. Suppose each range error is random, independent of the others, with standard deviation $\sigma$ (the typical size of the error, in metres). Then the position error has a typical size of about DOP × $\sigma$, where the <strong>dilution of precision</strong> (DOP) depends only on the directions to the satellites. It comes from the same matrix as in the solver, with rows $(u_{ix}, u_{iy}, 1)$ (the clock column measured in metres, so it is 1 instead of $c$). Call that matrix $H$, and let $Q = (H^{\mathsf T} H)^{-1}$; the horizontal DOP is</p>
+    <div class="eq">$$\text{HDOP} = \sqrt{Q_{xx} + Q_{yy}}.$$
+      <p class="gloss">How many metres of horizontal position error you get, typically, per metre of range error, for this arrangement of satellites.</p></div>
+    <p>I won't derive this formula here; it is what you get by following independent errors through a least-squares solve. Instead, the figure checks it the honest way. It solves 300 fixes, each from four ranges with fresh random noise of 3 m, and measures how far they scatter. The <span class="c-red">cloud of fixes</span> should have a typical size close to HDOP × 3 m.</p>
+
+    <figure class="fig" id="w-dop">
+      <div class="fig-stage"><svg role="img" aria-label="Left: four transmitters around the phone. Right: 300 simulated position fixes scattered around the true position, with a 95 percent ellipse"></svg></div>
+      <div class="fig-bar">
+        <div class="seg" id="dop-mode" role="group" aria-label="Transmitter layout"><button data-v="spread" class="on">Spread out</button><button data-v="cluster">Clustered</button></div>
+        <span class="btnrow"><button class="btn ghost" id="dop-noise">New noise</button></span>
+      </div>
+      <figcaption>Switch to clustered and the cloud of fixes stretches into a streak pointing at the transmitters, though the noise per range hasn't changed. Drag the transmitters to explore (simulated noise, toy-world scale).</figcaption>
+    </figure>
+
+    <p>In the clustered case the cloud stretches along the direction towards the transmitters. That is the "moved, or clock off?" confusion made visible. The real sky has a version of this that you may never have noticed. Every satellite a receiver can hear is above it; none is below the horizon. So the vertical position is always somewhat confused with the clock error, and GPS altitude is typically noticeably less accurate than horizontal position.</p>
+
+    <div class="check"><p>Four satellites are visible, all within a few degrees of each other, low in the eastern sky. Before computing anything: in which direction do you expect the position errors to be largest, and why?</p>
+      <details><summary>Show answer</summary><p>East–west, towards and away from the satellites. Moving east changes all four ranges by almost the same amount, which looks almost exactly like a change in the clock error, so the receiver can barely separate "moved east" from "clock is off". The DOP is large, and the error cloud is a long streak pointing at the satellites, as in the clustered layout.</p></details></div>
 
     <h2 id="relativity"><span class="num">8</span>Relativity: clocks in orbit tick at a different rate</h2>
-    <p>We've demanded nanosecond timing from the satellite clocks. Here's a problem that has nothing to do with engineering: a clock in orbit genuinely does not tick at the same rate as a clock on the ground, and two separate effects from Einstein's theories are responsible.</p>
-    <p><strong>Speed slows the satellite clock (special relativity).</strong> A clock moving relative to you ticks slower, by a fraction of about $v^2 / 2c^2$ when $v$ is much smaller than $c$. At about 3.9 km/s, that's a fraction of about $8 \times 10^{-11}$, which adds up to roughly <strong>7 microseconds lost per day</strong>.</p>
-    <p><strong>Weaker gravity speeds it up (general relativity).</strong> Clocks deeper in a gravitational field tick slower. The satellites are far up, where Earth's gravity is weaker than at the surface, so their clocks tick <em>faster</em> than ground clocks, by roughly <strong>45 microseconds per day</strong>.</p>
-    <p>The gravity effect wins. Net, a GPS satellite clock runs fast by about <strong>38 microseconds per day</strong> compared with a clock on the ground. Through our conversion rate, 38 µs × $c$ ≈ 11 km. That is the figure usually quoted: the error the drift represents, growing by about 11 km every day if nothing were done.</p>
+    <p>We have been demanding nanosecond timing from the satellite clocks. Now comes a problem that no engineering can remove: a clock in orbit does not tick at the same rate as a clock on the ground. Two effects from Einstein's theories are responsible, and they pull in opposite directions.</p>
+    <p>Speed slows a clock. Special relativity says a clock moving relative to you ticks slower, by a fraction of about $v^2 / 2c^2$ when the speed $v$ is much smaller than $c$. A GPS satellite moves at about 3.9 km/s, which makes that fraction about $8 \times 10^{-11}$, or roughly 7 microseconds lost per day.</p>
+    <p>Weaker gravity speeds a clock up. General relativity says clocks deeper in a gravitational field tick slower. The satellites are high up, where Earth's gravity is weaker than at the surface, so their clocks tick faster than clocks on the ground, by roughly 45 microseconds per day.</p>
+    <p>Which effect wins depends on the altitude, because a lower orbit is both faster and deeper in Earth's gravity. Predict before you drag: the International Space Station orbits about 400 km up. Does its clock run fast or slow compared with one on the ground?</p>
 
-    <figure class="widget wide" id="w-rel">
-      <svg></svg>
-      <div class="controls-row">
-        <label>orbit altitude <input type="range" id="rel-h" min="200" max="40000" step="10" value="20200"></label>
-        <span><output class="readout" id="rel-hv"></output> km</span>
-      </div>
-      <div class="controls-row">
-        <span>gravity: <output class="readout" id="rel-gr"></output></span>
-        <span>speed: <output class="readout" id="rel-sr"></output></span>
-        <span>net: <output class="readout" id="rel-net"></output> µs/day</span>
-        <span>(≈ <output class="readout" id="rel-km"></output> km of range per day)</span>
-      </div>
-      <figcaption><b>Slide the altitude.</b> These curves are computed live from the two formulas, for a circular orbit around a spherical Earth, compared with a clock at the surface (Earth's rotation and orbit eccentricity are ignored; they change the GPS numbers only slightly). Low orbits move fast, so the speed effect wins and orbiting clocks run slow (the International Space Station, at about 400 km, falls in this region). Higher up, the gravity effect wins. The two cancel at about 3,200 km. GPS, at 20,200 km, sits firmly on the “runs fast” side.</figcaption>
+    <figure class="fig" id="w-rel">
+      <div class="fig-stage"><svg role="img" aria-label="Clock gain per day against orbit altitude: a gravity curve above zero, a speed curve below zero, and their sum"></svg></div>
+      <figcaption>Drag the point along the <span class="c-amber">net curve</span> to change the orbit's altitude. Low orbits move fast and their clocks fall behind; higher up, weaker gravity wins (circular orbits, Earth's rotation ignored).</figcaption>
     </figure>
 
+    <p>Slow. Down at 400 km the speed effect wins, so the space station's clock falls behind. Higher up gravity takes over, and in this simple model the two effects cancel at about 3,200 km. GPS, at 20,200 km, sits well on the fast side: about +45.7 µs per day from gravity and −7.2 from speed, a net gain of about 38 µs per day. Multiply by $c$ and that is about 11 km of range every day. Here is where the numbers come from:</p>
+
     <div class="derivation" data-stepwise>
-      <div class="step"><div>$$\frac{\Delta f}{f}\Big|_{\text{gravity}} \approx \frac{GM}{c^2}\left(\frac{1}{R_E} - \frac{1}{r}\right)$$</div><div class="why">gravitational effect: proportional to the difference in gravitational potential $-GM/r$ between the surface (radius $R_E \approx 6{,}371$ km) and the orbit (radius $r$); $GM \approx 3.986 \times 10^{14}\ \text{m}^3/\text{s}^2$ for Earth</div></div>
-      <div class="step"><div>$$\frac{\Delta f}{f}\Big|_{\text{speed}} \approx -\frac{v^2}{2c^2} = -\frac{GM}{2 r c^2}$$</div><div class="why">special-relativistic slowing; for a circular orbit gravity supplies the centripetal force, $v^2/r = GM/r^2$, so $v^2 = GM/r$</div></div>
-      <div class="step"><div>$$r = 26{,}571\ \text{km}: \quad +5.29 \times 10^{-10} \;-\; 0.83 \times 10^{-10} = +4.46 \times 10^{-10}$$</div><div class="why">plug in GPS: $r = 6{,}371 + 20{,}200$ km</div></div>
-      <div class="step"><div>$$4.46 \times 10^{-10} \times 86{,}400\ \text{s} \approx 38.5\ \mu\text{s per day}$$</div><div class="why">multiply the fractional rate by the seconds in a day: about +45.7 from gravity and −7.2 from speed</div></div>
+      <div class="step"><div>$$\frac{\Delta f}{f}\Big|_{\text{gravity}} \approx \frac{GM}{c^2}\left(\frac{1}{R_E} - \frac{1}{r}\right)$$</div><div class="why">the fractional rate change $\Delta f / f$ is the difference in gravitational potential $-GM/r$ between the surface (radius $R_E \approx 6{,}371$ km) and the orbit (radius $r$), divided by $c^2$; for Earth $GM \approx 3.986 \times 10^{14}\ \text{m}^3/\text{s}^2$</div></div>
+      <div class="step"><div>$$\frac{\Delta f}{f}\Big|_{\text{speed}} \approx -\frac{v^2}{2c^2} = -\frac{GM}{2 r c^2}$$</div><div class="why">special-relativistic slowing; in a circular orbit gravity supplies the centripetal acceleration, $v^2/r = GM/r^2$, so $v^2 = GM/r$</div></div>
+      <div class="step"><div>$$r = 26{,}571\ \text{km}: \quad +5.29 \times 10^{-10} \;-\; 0.83 \times 10^{-10} = +4.46 \times 10^{-10}$$</div><div class="why">put in GPS: $r = 6{,}371 + 20{,}200$ km</div></div>
+      <div class="step"><div>$$4.46 \times 10^{-10} \times 86{,}400\ \text{s} \approx 38.5\ \mu\text{s per day}$$</div><div class="why">multiply the fractional rate by the number of seconds in a day</div></div>
     </div>
 
-    <p>The fix is beautifully simple, and it was built in from the start: before launch, each satellite's clock is set to tick slightly slow, by almost exactly this fraction (its nominal 10.23 MHz reference is offset to about 10.229 999 995 43 MHz), so that once in orbit it ticks at the ground rate. Because the real orbits are slightly elliptical, the satellite's altitude and speed vary a little around each orbit, and receivers apply a further small correction for that, computed from the broadcast orbit.</p>
-    <div class="block warn"><span class="label">Careful · what the “11 km per day” really means</span>
-      <p>It's the range-equivalent of the clock drift, and the standard way to show the size of the effect. But think back to section 6: an error that is the <em>same</em> on every satellite looks just like a receiver clock error, and the receiver would solve it away into $b$. So positions wouldn't literally walk off by 11 km a day. What would break is subtler and still fatal: GPS time would race away from time on the ground, the orbit predictions (which are tied to ground time) would go wrong, and the parts of the effect that differ between satellites wouldn't cancel. Relativity is not an optional correction for GPS.</p></div>
+    <p>The fix was built in from the start. Before launch, each satellite's clock is set to tick slow by almost exactly this fraction: its nominal 10.23 MHz reference frequency is offset to about 10.229 999 995 43 MHz, so that once in orbit it ticks at the ground rate. Real orbits are slightly elliptical, so a satellite's altitude and speed vary a little around each orbit, and receivers apply one more small correction for that, computed from the broadcast orbit.</p>
+
+    <div class="block warn"><span class="label">What "11 km per day" means</span>
+      <p>It is the range-equivalent of the clock drift, and it shows how big the effect is. But remember section 6: an error that is the same on every satellite looks just like a receiver clock error, and the receiver would absorb it into $b$. So positions wouldn't literally walk off by 11 km a day. What would break is subtler and still fatal. GPS time would race away from time on the ground, the broadcast orbits (which are tied to ground time) would stop matching where the satellites really are, and the parts of the effect that differ between satellites would not cancel.</p></div>
+
+    <div class="check"><p>Someone argues: "The satellite clocks run 38 µs a day fast, so GPS positions must drift by 11 km a day unless every receiver corrects for it daily." What is wrong with this argument, and what is right about it?</p>
+      <details><summary>Show answer</summary><p>Two things are wrong. Receivers don't correct for it daily: the satellite clocks are set to tick slow by the right fraction before launch, so the drift never builds up. And a drift common to all satellites would mostly be absorbed into the receiver's clock solution rather than appear as position error. What is right is the size: 38 µs × $c$ ≈ 11 km, and without the correction GPS time and the orbit data would drift away from ground time and the system would fail.</p></details></div>
 
     <h2 id="limits"><span class="num">9</span>What still goes wrong, and how phones cope</h2>
-    <p>With good clocks, relativity handled, and good geometry, why isn't GPS perfect? Because the formula $d = c\,\Delta t$ also assumes the signal travels in a straight line, at $c$, straight to you. Near the Earth, none of those is quite true.</p>
-    <p><strong>The ionosphere slows the signal.</strong> Between about 50 and 1,000 km up, the atmosphere contains a layer of charged particles that delays radio signals, by an amount that varies with the time of day, the season and solar activity. Uncorrected, it can add several metres to tens of metres to a range. Single-frequency receivers use a broadcast model that removes part of it. Better receivers listen on two frequencies: the ionosphere delays different frequencies by different amounts (the delay scales as $1/f^2$), so comparing them measures the delay directly and removes most of it. Many recent phones receive two frequency bands for exactly this reason.</p>
-    <p><strong>The lower atmosphere (troposphere)</strong> adds a smaller delay, about 2.4 m for a satellite straight overhead and more for satellites low on the horizon, whose signals cross more air. It's predictable enough to model well.</p>
-    <p><strong>Multipath: the signal bounces.</strong> Next to buildings, the signal can reach the antenna both directly and after reflecting off a wall. A reflection always travels further, so it makes the range look too long. When the direct path is blocked entirely, the receiver may lock onto a reflection only, and that range can be wrong by tens of metres.</p>
-    <p><strong>Urban canyons</strong> combine everything bad. Tall buildings block most of the sky, so the visible satellites are few and bunched overhead in a narrow strip: poor geometry, and a high DOP, from section 7. Many of the signals that do arrive are reflections. That's why your blue dot wanders across the street downtown, while under an open sky a smartphone's GPS is typically accurate to within about 5 metres (the figure the US government's gps.gov gives is 4.9 m).</p>
-    <p><strong>Assisted GPS (A-GPS).</strong> There's also a speed problem. The navigation message, which carries the orbit data, is sent at just 50 bits per second, so a receiver starting from nothing needs at least about 30 seconds of clean signal per satellite to collect it, and much longer to collect the full almanac. A phone shortcuts this: it downloads the orbit data over the mobile network or Wi-Fi, along with a rough position (from cell towers) and a rough time. Knowing roughly where it is and which satellites should be overhead, it only has to search a narrow range of codes and timings, so a first fix takes seconds instead of a minute or more. Phones also blend in other clues: Wi-Fi and cell positioning, motion sensors, and other satellite systems (Europe's Galileo, Russia's GLONASS, China's BeiDou), which use the same principles you've just learned. More satellites mean more equations and, usually, better geometry.</p>
-    <div class="block key"><span class="label">The whole idea in one breath</span><p>Each satellite says where it is and when it spoke; the delay tells you a distance, but measured on a bad clock, so every distance is off by the same unknown amount. Treat that amount as one more unknown, use one more satellite, and solve the equations by repeatedly linearising. How well that works depends on the geometry, and it only works at all because relativity was built into the satellites' clocks.</p></div>
+    <p>With good clocks, relativity handled and good geometry, why isn't GPS perfect? Because $d = c\,\Delta t$ also assumes the signal travels in a straight line, at speed $c$, directly to you. Near the Earth none of these is quite true.</p>
+    <p>Between roughly 50 and 1,000 km up, the atmosphere contains a layer of charged particles, the ionosphere, which delays radio signals by an amount that varies with the time of day, the season and the Sun's activity. Uncorrected, it can add from a few metres to tens of metres to a range. Single-frequency receivers use a broadcast model that removes part of it. Better receivers listen on two frequencies: the ionospheric delay is proportional to $1/f^2$, so a lower frequency is delayed more, and comparing the two measures the delay directly and removes most of it. Many recent phones receive two frequency bands for exactly this reason. Lower down, the air of the troposphere adds a smaller delay, about 2.4 m for a satellite straight overhead and more for low satellites whose signals cross more air, but it is predictable enough to model well.</p>
+    <p>Buildings cause a different problem. Near a wall a signal can reach the antenna directly and also after bouncing off the wall. Predict: does the bounced signal make the range look too long or too short?</p>
 
-    <h2 id="check"><span class="num">✓</span>Check your understanding</h2>
-    <div class="check"><p><b>1. Compute.</b> A receiver's measurement of one signal's arrival time is off by 50 nanoseconds. Roughly how big is the resulting range error? And if the same 50 ns error affects <em>every</em> satellite equally, how big is the position error, assuming the receiver solves for its clock?</p>
-      <details><summary>Show answer</summary><p>$50 \times 10^{-9}\ \text{s} \times 3 \times 10^8\ \text{m/s} \approx 15$ m of range error. But if the same error is on every satellite, it's indistinguishable from a receiver clock error: it simply gets absorbed into the solved value of $b$, and the position is unaffected. Only errors that <em>differ</em> between satellites damage the position. This is why the common-error idea is so powerful.</p></details></div>
-    <div class="check"><p><b>2. Count.</b> A ship knows it is on the sea surface (so, treating the local sea as a flat plane, its height is known), but its receiver has a quartz clock. How many satellites does it need for a fix? Explain using unknowns and equations.</p>
-      <details><summary>Show answer</summary><p>Unknowns: two horizontal coordinates and the clock error, three in all (the height is known). Each satellite gives one pseudorange equation, so three satellites suffice. That's the 2-D toy world of this lesson. Real receivers do use a known altitude like this as a constraint when fewer than four satellites are visible.</p></details></div>
-    <div class="check"><p><b>3. Predict.</b> Four satellites are visible, all within a few degrees of each other low in the eastern sky. The receiver reports a position. Before computing anything, which direction do you expect its errors to be largest in, and why?</p>
-      <details><summary>Show answer</summary><p>Along the east–west direction (towards and away from the satellites). Moving towards them changes all four ranges by almost the same amount, which looks almost exactly like a change in clock error, so the receiver can barely separate “moved east” from “clock is off”. The DOP is large and the error cloud is a long streak pointing at the satellites, as in the clustered setting of the widget.</p></details></div>
-    <div class="check"><p><b>4. Explain the bug.</b> Someone argues: “Since the satellite clocks run 38 µs/day fast, GPS positions must drift 11 km per day unless the receiver corrects each day.” What's wrong with this argument, and what is right about it?</p>
-      <details><summary>Show answer</summary><p>Two things are wrong. First, the correction isn't done daily by receivers: the satellite clocks are built to tick slow by the right fraction before launch, so the drift never happens in the first place. Second, a drift common to all satellites would largely be absorbed into the receiver's clock solution rather than appear as position error. What's right: the effect is real and large (38 µs × $c$ ≈ 11 km), and without the correction GPS time and the orbit data would become inconsistent with ground time, which would break the system.</p></details></div>
+    <figure class="fig" id="w-mp">
+      <div class="fig-stage"><svg role="img" aria-label="A street between two buildings: the direct ray from a satellite and a ray reflected off the far building's wall, reaching a phone"></svg></div>
+      <figcaption>Drag the phone along the street and the satellite across the sky. When the near building hides the satellite, only the <span class="c-red">reflection</span> arrives, and it has travelled further (illustrative street).</figcaption>
+    </figure>
 
-    <p class="roadmap"><b>Where to go next.</b> Everything here used code timing, good to a few metres. Survey-grade receivers reach centimetres by also measuring the phase of the radio carrier wave itself (wavelength about 19 cm) and by comparing with a nearby base station whose position is known, so that shared errors cancel in differences, the same trick as in section 5. That's a lesson of its own: differential GPS and carrier-phase positioning.</p>
+    <p>Always too long: a bounce is a detour, never a shortcut. The satellite is so far away that its rays arrive parallel, and the detour works out to twice the distance to the wall times the cosine of the satellite's elevation. When the direct signal also arrives, the receiver can often pick it out, because it comes first. When a building blocks it, the receiver may lock onto the reflection alone, and that range is wrong by the whole detour. This is called <strong>multipath</strong>.</p>
+    <p>A city street with tall buildings combines everything bad. The buildings hide most of the sky, so the visible satellites are few and bunched overhead in a narrow strip, which is poor geometry and a high DOP. Many of the signals that do arrive are reflections. That is why your blue dot wanders across the street downtown, while under an open sky a smartphone's GPS is typically accurate to within about 5 metres (the US government's gps.gov gives 4.9 m).</p>
+    <p>There is also a speed problem. The navigation message that carries the orbit data is sent at only 50 bits per second, so a receiver starting from nothing needs at least about 30 seconds of clean signal from each satellite to collect it. Phones take a shortcut called assisted GPS. They download the orbit data over the mobile network or Wi-Fi, along with a rough position from nearby cell towers and a rough time. Knowing roughly where they are and which satellites should be overhead, they only need to search a narrow range of code shifts, so a first fix takes seconds instead of a minute or more. Phones also use other satellite systems, Europe's Galileo, Russia's GLONASS and China's BeiDou, which work on the principles you have just learned. More satellites mean more equations and, usually, better geometry.</p>
+    <p>Step back and look at what the phone does. It never receives a position. It receives a handful of messages that each say "I was here, at this time", measures when they arrived on a clock it knows is wrong, and solves for how wrong along with where it is. Everything else in this lesson, from the geometry to relativity to the atmosphere, is about how good that one solve can be.</p>
+
+    <p class="roadmap">Where to go next: everything here used code timing, good to a few metres. Survey-grade receivers reach centimetres by also measuring the phase of the radio carrier wave itself (its wavelength is about 19 cm) and by comparing with a nearby base station at a known position, so that errors the two receivers share cancel in the difference, the same trick as in section 5. That is a lesson of its own: differential GPS and carrier-phase positioning.</p>
   </main>
 </div>
 <pre id="__errors"></pre><pre id="__selftest"></pre>
