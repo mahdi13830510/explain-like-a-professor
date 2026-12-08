@@ -21,6 +21,13 @@ Each test lesson is scored 1–5 on each criterion. A lesson passes when no crit
 | 15 | **Statement status and sources** | Definitions, assumptions, lemmas, theorems, heuristics and empirical results are labelled; paper claims cite the exact theorem/equation/section; own interpretations marked | Heuristics presented as proofs; claims about a paper without location; interpretations attributed to authors |
 | 16 | **Checkpoints and researcher's view** | Every major section ends with a checkpoint question and a researcher's view (why it matters, violated assumptions, limits, connections) | Questions only at the end; no critical perspective |
 
+| 17 | **Teaches the subject, not the source** | Student's slides/notes/code shape the coverage and notation, but the body text never narrates them; paper citations are quiet tags | "As slide 20 shows…", "your notes say…", "line 42 calls…", a guided tour of the PDF |
+| 18 | **No assumed familiarity** | Every term, symbol and theorem used is either taught, recalled with its meaning, or known to the student | Jargon in passing; "clearly", "by the spectral theorem" to a student who hasn't met it |
+| 19 | **Human voice** | Reads like a good textbook or 3Blue1Brown/Feynman: varied rhythm, specific claims, examples that show something; sections are shaped by their content | Stock AI phrases, em-dash and bold habits, identical section skeletons, arithmetic-only examples |
+| 20 | **Figure-rich, quiet, smooth** (interactive formats) | About one figure per idea; direct manipulation and animation; labels on the drawing; captions of one or two sentences | Two or three figures per lesson; legends and text panels inside figures; captions that list what each colour is |
+
+`scripts/lint_prose.py` checks 17 and parts of 19 and 20 mechanically; the rest needs reading.
+
 Also check: a worked example with realistic numbers that is computed fully and interpreted; ends pointing forward with good check questions (not "Does that make sense?").
 
 ## Test prompts
@@ -30,6 +37,7 @@ Also check: a worked example with realistic numbers that is computed fully and i
 3. "Explain backpropagation to me properly. I want to understand the math, not just the idea."
 4. "How does TCP congestion control work? Teach me."
 5. "Teach me Bayesian probability. I keep getting confused about priors, likelihoods and posteriors."
+6. (with lecture slides attached) "Explain this lecture to me, I don't get it." Fails criterion 17 if the lesson refers to slide numbers or narrates the slides.
 
 ## How to re-run
 
