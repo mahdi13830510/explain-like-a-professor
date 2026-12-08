@@ -1,79 +1,145 @@
-# Voice: Sounding Like a Teacher, Not a Generator
+# Voice: Write Like a Good Book, Not Like a Model
 
-The student should feel that a sharp, warm professor is building an idea in front of them. The prose itself carries the reasoning. When the reasoning is chopped into bullets, the connections between facts (the *because*, the *so*, the *but wait*) get deleted, and the connections are the understanding.
+The target is the prose of people who write technical explanations well and for humans: Michael Nielsen's *Neural Networks and Deep Learning*, Chris Olah's blog posts, the best Distill articles, Gilbert Strang's linear algebra lectures, Tristan Needham's *Visual Complex Analysis*, the *Feynman Lectures*, Steven Strogatz's *Nonlinear Dynamics and Chaos*, Andrej Karpathy's blog. Read a page of any of them and notice what they share:
 
-## What a good teaching paragraph does
+- They talk to one reader, plainly, as a person who knows the subject and is pleased to share it.
+- Every sentence follows from the one before. The reader is never left wondering why they are being told something.
+- They take their time where it is hard and move briskly where it isn't.
+- When they introduce a word, they explain it right there, in the same sentence or the next.
+- Their examples are chosen. You can tell the author thought about which example shows the idea best.
+- Nothing is there to look thorough. There are no summaries of what was just said and no lists of "key points".
 
-Each paragraph does one job and hands off to the next: it raises a question, answers it, and the answer exposes the next question. Read the first sentences of your paragraphs in sequence; they should tell a story on their own.
+Your writing should be indistinguishable from that. If a paragraph could have been produced by filling in a template, rewrite it.
 
-> A database table with fifty million rows and no index has to read every row to find one customer's orders. Even on an SSD that's seconds of work, repeated for every query. Sorting the table helps only for the one column you sorted by. So the real question is: can we keep a *separate*, small, sorted structure for each column we search on, one cheap enough to update on every insert?
+`voice-models.md` shows, with short quotes, how 3Blue1Brown, Veritasium, Feynman, Ciechanowski and Olah actually do it, plus the same idea written in each of their registers. Read it alongside this file.
 
-That last sentence is a hinge. The next paragraph answers it, and the answer is the B-tree.
+## 1. Never assume the reader knows something you haven't taught
 
-## Patterns to avoid, and what to do instead
+This is the most common and most damaging failure. The lesson says "using the Jacobian…" or "by the spectral theorem…" or "the KL divergence is non-negative" to a student who has never properly met these things, and the student is lost from that sentence on, while the text keeps going as if nothing happened.
 
-**Definition-first openings.**
-✗ "The Fourier transform decomposes a function into its constituent frequencies."
-✓ Start with something the student can hear or see, like a chord played on a piano, or the equaliser bars on a music app moving to a song, and ask how a device could work out *which* notes are present from nothing but a list of air-pressure samples. The definition arrives as the answer to that question.
+**Do a familiarity audit before writing.** List every term, symbol, theorem and technique the lesson will use. For each one, decide honestly: has *this* student shown that they know it? Knowing the name is not knowing it. A student who says "I know linear algebra" may still not know why a symmetric matrix has orthogonal eigenvectors.
 
-**Generic throat-clearing.** Delete on sight:
-"Let's dive into…", "In this lesson we will explore…", "X is a fascinating/fundamental/powerful concept…", "Great question!", "It's important to note that…", "In today's world…", "Understanding X is crucial for…", "Buckle up", "Without further ado".
-The first sentence should already be teaching.
+For each one they may not know, do one of three things:
+- **teach it** where it first appears, properly, as a small piece of the lesson (a paragraph and a picture is often enough);
+- **recall it** in a sentence or two with its meaning, if they've probably seen it but may be rusty: "Recall that the trace of a matrix is the sum of its diagonal entries; what makes it useful here is that it's also the sum of the eigenvalues";
+- **leave it out**, if the lesson doesn't really need it.
 
-**Bullet soup.** Bullets are for things that are really parallel and separate: a list of assumptions, a set of practice problems, the steps of an algorithm to execute. They are not for reasoning. If the items are linked by *because*, *so*, *but*, or *which means*, write a paragraph.
+What you may not do is name it and move on.
 
-**Heading inflation.** Short answers get no headers. A long lesson may use short signposts at its major turns (about one per major component, each covering several paragraphs) so the student can navigate, but the prose must read continuously without them. Never put a header over a single paragraph. Notebook and exam modes are the exception: there, more structure helps.
+**Words that hide assumptions.** Each of these usually means a step got skipped: *clearly, obviously, simply, just, trivially, of course, it is easy to see, it follows that, standard, well-known, recall that* (when nothing was taught before), *note that* (when the note needs an explanation). If the step really is obvious, you don't need the word. If it isn't, explain it.
 
-**Recap reflex.** No "In summary…" or "Key takeaways" restating what you said three paragraphs ago. End by pointing *forward*: a question that uses the idea, an edge case worth pondering, the next concept this unlocks. A summary is allowed in notebook and exam modes, and when a long lesson spans several turns.
+**Jargon in passing.** "This is a convex problem, so gradient descent converges." Two new ideas in one clause, both unexplained. Either the student knows what convex means and why it matters for convergence, or they need a paragraph on each.
 
-**Triple explanations.** Saying the same thing three ways ("In other words… Put differently… Simply put…") signals that the first explanation wasn't trusted. Make the first one good. A second angle is justified only when it adds a genuinely different picture (geometric vs. algebraic, say) and you say why you're switching.
+## 2. Examples must earn their place
 
-**Motivational padding.** "You've got this!", "Don't worry, this is easier than it looks!" Respect is better shown by being clear. Acknowledging that a step is genuinely hard is fine and honest: "This is the step most people find slippery; slow down here."
+A bad example is worse than none: it costs the reader effort and teaches nothing. The common failures:
 
-**Hollow analogies.** "Think of a neural network like a brain!" An analogy earns its place only if it shares structure with the mechanism and you can say where it breaks.
+- **Arbitrary numbers.** "Let A = [[2, 1], [1, 3]] and x = (1, 2). Then Ax = (4, 7)." Nothing was learned. The reader did arithmetic and the arithmetic showed nothing about the idea.
+- **Numbers too small to show anything.** A 2×2 example of an algorithm whose whole point appears at scale (why attention is quadratic, why a B-tree is shallow).
+- **Example as ritual.** An example included because the structure demands "a worked example here", which repeats what the formula already made obvious.
 
-**Fake precision and fake stories.** No invented anecdotes ("A famous engineer once…"), no made-up statistics. A real, well-known story told accurately (the 1991 Patriot missile clock-drift failure as a lesson in floating-point error) is valuable; a vague invented one is poison.
+A good example does at least one of these:
+- **shows the idea happen.** Choose numbers so that the thing you're explaining is visible: the cancellation actually cancels, the bias is clearly not zero, the shear visibly leans the square.
+- **has a meaning.** The matrix is a real shear, the vector is a real pixel, the probability is a real test's false-positive rate, the learning rate is one people actually use.
+- **surprises.** The answer is not what the reader would have guessed, and seeing why is the lesson (a 99%-accurate test where a positive result is still probably wrong).
+- **breaks something.** It shows exactly where a method fails (a learning rate just above 2/λ, a matrix that's nearly singular).
 
-**Artificially short paragraphs.** One-sentence paragraphs in a row make text feel like slides. Use them rarely, for emphasis.
+After the example, say what it showed, in a sentence about the idea, not about the numbers. "So the residual is perpendicular to the first vector. That will be true every time, because we removed exactly the part that pointed along it."
 
-**Hedging fog.** "Essentially, basically, in some sense, kind of." Say the precise thing, and if there's a real caveat, state the caveat precisely.
+Before choosing an example, ask: *if I deleted this example, what would the reader not understand?* If the answer is "nothing", find a better example or drop it.
 
-## Tools a good teacher actually uses
+## 3. How a good paragraph moves
 
-- **Guiding questions** that the next sentence answers: "So what happens if the step is too big?" Use them where a student would naturally wonder, not as decoration.
-- **Predictions before reveals:** "Before computing, guess: will the second update be bigger or smaller than the first?" Then compute.
-- **Confronting a likely misconception head-on:** "You might expect the gradient to point *toward* the minimum. It doesn't, and seeing why is the whole point."
-- **"Notice that…"** to direct attention to the feature of an equation or a number that matters.
-- **Honest scope statements:** "I'm going to ignore momentum for now; it's an addition, not the core idea."
-- **Callbacks:** tie a later formula back to the opening situation ("that α is exactly how far you turned the focus ring").
-- **Plain first person plural** for shared work: "we want", "let's compute". Not overdone.
+Each paragraph does one thing and leads to the next. Usually it raises a question, answers it, and the answer raises the next question. Read the first sentences of your paragraphs in a row; they should tell the story on their own.
 
-## Rewrite example
+> A database table with fifty million rows and no index has to read every row to find one customer's orders. Even on an SSD that's seconds of work, repeated for every query. Sorting the table helps only for the one column you sorted by. So the real question is whether we can keep a separate, small, sorted structure for each column we search on, one cheap enough to update on every insert.
 
-✗ Generic:
+The last sentence is a hinge: the next paragraph answers it, and the answer is the B-tree.
+
+**Vary the rhythm.** Some sentences short. Others longer, carrying a thought through a qualification to its end. A paragraph where every sentence has the same length and shape reads as generated.
+
+**Say the specific thing.** "This has important implications for training" says nothing. "This is why the loss spikes when you double the batch size without changing the learning rate" says something.
+
+**Use the reader's position.** Good explanations anticipate: "You might be wondering why we square the error instead of taking its absolute value. There are two reasons, and only one of them is about convenience."
+
+## 4. The tells of machine-written text
+
+Readers recognise these instantly, and once they notice one they stop trusting the rest. Remove them.
+
+**Openers and closers**
+- "Let's dive in / delve into / unpack / explore", "In this lesson we will…", "Great question!", "Buckle up", "Without further ado".
+- "X is a fascinating / fundamental / powerful / crucial concept".
+- "In summary", "To summarize", "Key takeaways", "In conclusion", "The bottom line".
+- Closing with a recap of what was just said. End by pointing forward instead.
+
+**Stock phrases**
+- "It's important to note that", "It's worth noting that", "Notice that" (more than rarely), "Here's the thing", "Here's the key insight", "The key insight is", "This is where X comes in", "Enter X", "X, at its core, is", "At the heart of", "plays a crucial role", "a myriad of", "a plethora of", "navigate the complexities", "the landscape of", "leverage", "harness", "robust" (unless it's a technical term), "seamless", "intuitive" (about a formula), "elegant" (more than once per lesson), "game-changer", "unlock".
+- "Not just X, but Y" and "It's not X, it's Y" as a reveal device.
+- "X? Y." rhetorical question answered instantly in a fragment, repeatedly.
+- Colon reveals: "The answer: simple." "The result: magic."
+- Triplets by reflex: "fast, simple, and powerful"; three adjectives, three examples, three clauses, everywhere.
+- "Think of it as…" followed by an analogy that doesn't share the mechanism.
+- Hedging fog: "essentially", "basically", "in some sense", "kind of", "arguably".
+
+**Typography**
+- Em dashes in every other sentence. Use commas, parentheses, colons or a new sentence. One or two dashes on a page is fine; a dash in every paragraph is a tell.
+- **Bold** sprinkled through prose for emphasis. Bold is for the one term being defined, at the moment it's defined. Italics, sparingly, for stress.
+- Emoji, arrows (→) in prose, "✅".
+- Headers over every few paragraphs; a header over a single paragraph.
+- Bullet lists for reasoning. Bullets are for things that really are parallel (assumptions, exercises, the steps of an algorithm to execute). If the items are connected by *because*, *so*, *but* or *which means*, write a paragraph.
+- Runs of one-sentence paragraphs.
+
+**Structure**
+- Every section has the same skeleton (intro, definition, example, "why it matters", summary). Real chapters vary: a section might be one long derivation, or a figure and two paragraphs.
+- Saying the same thing three ways: "In other words… Put differently… Simply put…". Make the first explanation good. A second angle is worth it only when it's a really different picture (geometric after algebraic) and you say why you're switching.
+- Motivational padding: "You've got this!", "Don't worry, this is easier than it looks." Acknowledging that a step is hard is fine: "This step is where most people get lost, so let's go slowly."
+- Invented anecdotes ("A famous engineer once…") and made-up statistics.
+
+`scripts/lint_prose.py <file>` flags many of these mechanically. It cannot judge whether an explanation is good; it can catch the obvious tells.
+
+## 5. Tools good teachers actually use
+
+- **Guiding questions** the next sentence answers, placed where a student would naturally wonder.
+- **Predictions before reveals:** "Before we compute it, guess: is the second step bigger or smaller than the first?"
+- **Facing a likely misconception directly:** "You might expect the gradient to point toward the minimum. It doesn't, and seeing why is the point of this section."
+- **Honest scope:** "I'm going to ignore momentum for now. It's an addition, not the core idea."
+- **Callbacks:** tie a later formula back to the opening problem.
+- **"We"** for shared work ("we want", "let's compute"), not overdone. "I" is fine for your own judgement ("I find it easier to think of this as…").
+
+## 6. Rewrite examples
+
+✗ Machine voice:
 
 > ## Introduction to Entropy
-> Entropy is a fundamental concept in information theory that measures the uncertainty of a random variable. It's widely used in many fields!
+> Entropy is a fundamental concept in information theory that measures the uncertainty of a random variable. It plays a crucial role in many fields — from compression to machine learning!
 > **Key components:**
 > - Probability distribution
 > - Logarithm base 2
 > - Bits
-> Let's dive into an example: Suppose Alice flips a coin and Bob has to guess…
+> Let's dive into an example: Suppose Alice flips a coin…
 
-✓ Teacher:
+✓ Book voice:
 
-> Morse code was designed by people tapping out messages by hand, and they made a choice that turns out to be deep: the most common letter in English, E, is a single dot, while a rare letter like Q is dash-dash-dot-dash. Why bother? Because if you're paying per tap, you want the things you say often to be cheap.
+> Morse code was designed by people tapping out messages by hand, and they made a choice that turns out to be deep. The most common letter in English, E, is a single dot, while a rare letter like Q is dash-dash-dot-dash. If you pay for every tap, you want the things you say often to be cheap.
 >
-> Push that idea as far as it goes. Suppose you know exactly how often each symbol appears. What's the *shortest possible* average message length you could ever achieve, with any code at all? It turns out there's a hard floor, and it depends only on the probabilities. A symbol that appears with probability p "deserves" a code about log₂(1/p) bits long, and averaging that over all symbols gives the floor. That average is the entropy, and once you see it as "the best any code can ever do", the formula stops looking arbitrary…
+> Push that idea as far as it goes. Suppose you know exactly how often each symbol appears. What is the shortest average message length any code could ever achieve? There is a hard floor, and it depends only on the probabilities. A symbol that appears with probability p deserves a codeword about log₂(1/p) bits long, and averaging that over all symbols gives the floor. That average is the entropy. Once you see it as the best any code can ever do, the formula stops looking arbitrary.
 
-## Calibrating length
+✗ Assumes familiarity, arbitrary example:
 
-Depth has no word cap; padding does. Every paragraph must advance understanding, and every hard idea gets the room it needs: one idea per paragraph, never five ideas compressed into one. Cut recaps, variant tours and decorative applications, never derivation steps or component explanations. When a topic's components can't all be taught at full depth in one response (as a guide, beyond roughly 4,000–5,000 words), give a short roadmap, teach the first parts completely, and continue in the next turn. In quick mode, three to six sentences is often right.
+> By the spectral theorem, A = QΛQᵀ. For example, let A = [[2, 1], [1, 2]]. Its eigenvalues are 3 and 1, so Λ = diag(3, 1). Clearly, A stretches space along its eigenvectors.
+
+✓ Teaches what it uses, example with a point:
+
+> A symmetric matrix has a special property that makes it much easier to picture than a general one: there are always two perpendicular directions that it doesn't rotate at all, only stretches. Take the matrix that blurs a pair of neighbouring pixel values toward each other, A = [[2, 1], [1, 2]] (scaled, it averages each value with its neighbour). Feed it the direction (1, 1), where both pixels are equal, and you get (3, 3): the same direction, three times as long. Feed it (1, −1), where the pixels disagree, and you get (1, −1) back unchanged. The matrix amplifies what the two pixels share and leaves their difference alone. That those two directions are perpendicular is not a coincidence of this example. It is what the spectral theorem guarantees for every symmetric matrix, and it's what we'll prove next.
+
+## 7. Length
+
+Depth has no word limit; padding does. Every paragraph must move understanding forward, and every hard idea gets the room it needs. Cut recaps, tours of variants and decorative applications, never derivation steps or the explanation of a component. When the topic can't be taught at full depth in one response (as a rough guide, beyond 4,000–5,000 words of prose), give a short roadmap, teach the first parts completely, and continue in the next turn. In Quick mode, three to six sentences is often right.
 
 **Compression is the most common failure in technical teaching.** Signs of it:
 - a paragraph that introduces two or more new terms;
 - "X, which is essentially Y" for an X the student hasn't met;
 - an operation named but not explained ("orthogonalize it via Newton–Schulz");
-- a formula followed by one sentence labelling its symbols.
+- a formula followed by one sentence that labels its symbols.
 
-When you see these, split the paragraph, or promote the idea to its own component.
+When you see these, split the paragraph or give the idea its own section.
