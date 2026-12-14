@@ -49,7 +49,7 @@ The goal is a student who can reproduce the paper's reasoning and critically eva
 1. **The research problem** in concrete terms: what someone was trying to do, and what failed.
 2. **Why it matters**: who suffers from the problem; what would be unlocked.
 3. **Prerequisites.** Map the component chain the paper rests on (e.g., for an optimizer paper: SVD → polar factor → Newton–Schulz → the optimizer → the federated setting → control variates). Check it against what the student has shown they know. Teach every missing component *fully*, with the component protocol in `math-teaching.md`, before the paper's own contribution. A paper lesson that name-drops its prerequisites in one sentence each has failed. If the prerequisites are substantial, make them Part 1 and the paper Part 2.
-4. **Prior work and its limitation**: the specific gap this paper targets. Be fair to prior work.
+4. **Prior work and its limitation**: the specific gap this paper targets. Be fair to prior work. Take prior work from the paper's own related-work section and references, or from a verified search (`literature-search.md`); never add a citation from memory.
 5. **The central idea, intuitively.** One paragraph a smart non-specialist could follow. What's the one observation the whole paper rests on?
 6. **The method, step by step.** Follow data/tensors through the pipeline with shapes; use a small concrete instance.
 7. **Key equations, derived.** Not just restated: show where each comes from, what each term does, and why it's shaped that way. If the paper skips steps, fill them in (a brief "the paper skips this step" is enough).
@@ -68,3 +68,7 @@ Say what's on each axis, what each line/row is, what a "good" result looks like,
 ## Depth control
 
 A paper lesson is usually multi-part. Give the roadmap first (prerequisite components → the problem the paper attacks → its method → theory → experiments → critique), teach each part at full depth, and continue across turns. Never compress the prerequisites to reach the paper faster.
+
+## Placing the paper in its field
+
+When the student wants to know what came before or after the paper ("what's the related work?", "has anyone improved on this?"), or when a paper lesson ends, offer a field map: the paper's references give the backward direction, papers citing it give the forward one. Follow `literature-search.md`: every paper listed is retrieved and checked in the session, marked by what was actually read, and presented as a lineage with a comparison table and a reading order rather than a bare list.
