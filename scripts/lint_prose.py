@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Lint a lesson's prose (and, for HTML lessons, its figures) for the failures the skill most often makes.
 
-Usage:  python3 lint_prose.py FILE [FILE ...]      (.html, .md, .tex, .typ, .ipynb, .txt)
+Usage:  python3 lint_prose.py [--structured] FILE [FILE ...]      (.html, .md, .tex, .typ, .ipynb, .txt)
+        --structured  for summaries, exam sets and notes, where bold labels are part of the layout: skips the bold count
 
 Reports:
   FAIL  references to the source material in the body text ("slide 20", "your notes", "the document", "line 42")
   warn  machine-writing tells (stock phrases, recap closers, em-dash density, bold density)
   warn  words that hide assumed knowledge ("clearly", "obviously", "it is easy to see")
+  warn  messy numbers in worked text: decimals with 5+ significant digits that a student would have to carry (references/numbers.md)
   HTML lessons only:
   warn  too few figures (fewer than one per <h2> section, or a section without any figure)
   warn  captions that describe a legend ("the blue line ... the dashed curve") or run past ~40 words
@@ -92,6 +94,24 @@ def load(path: Path):
     if bold is None: bold = len(re.findall(r"\*\*[^*\n]+\*\*", text))
     return strip_math(text), figs, h2, sections, bold
 
+MESSY = re.compile(r"(?<![\w.])(\d+\.\d+)(?![\w.])")
+
+def messy_numbers(text):
+    """Decimals with five or more significant digits: a sign the example's numbers weren't built to stay exact."""
+    out = []
+    for m in MESSY.finditer(text):
+        sig = m.group(1).replace(".", "").lstrip("0")
+        if re.search(r"(?:arxiv|doi|abs/|version|v)[:\s/]*$", text[max(0, m.start() - 12):m.start()], re.I): continue   # identifiers, not quantities
+        if len(sig) >= 5:
+            s = max(0, m.start() - 30); out.append(re.sub(r"\s+", " ", "…" + text[s:m.end() + 20] + "…"))
+    return out
+
+def worked_blocks(path: Path):
+    """Derivation and worked-example blocks in Markdown: fences with no language or 'text' (code fences are skipped)."""
+    if path.suffix not in (".md", ".txt"): return ""
+    raw = path.read_text(encoding="utf-8", errors="replace")
+    return " ".join(re.findall(r"```(?:text)?\n(.*?)```", raw, flags=re.S))
+
 def hits(patterns, text):
     out = []
     for pat in patterns:
@@ -116,9 +136,13 @@ def lint(path: Path):
     if asm:
         print(f"warn  {len(asm)} word(s) that often hide an unexplained step: explain the step or drop the word")
         for h in asm[:6]: print("        " + h)
+    mess = messy_numbers(text + " " + worked_blocks(path))
+    if mess:
+        print(f"warn  {len(mess)} long decimal(s) in the worked text: build the numbers backwards so every step stays exact, or keep the exact form and round once at the end; ignore for tables of a numerical experiment (references/numbers.md)")
+        for h in mess[:6]: print("        " + h)
     dashes = text.count("—") + len(re.findall(r"\s--\s", text))
     if dashes * 400 > words * 1.0 and dashes > 3: print(f"warn  {dashes} em dashes in ~{words} words: prose reads as generated; use commas, colons, parentheses or new sentences")
-    if bold * 250 > words and bold > 6: print(f"warn  {bold} bold runs in ~{words} words: bold only the term being defined")
+    if not STRUCTURED and bold * 250 > words and bold > 6: print(f"warn  {bold} bold runs in ~{words} words: bold only the term being defined")
     if figs is None: return ok
     inter = [f for f in figs if f["inter"]]
     print(f"info  {len(figs)} figures ({len(inter)} interactive) across {h2} sections")
@@ -138,9 +162,13 @@ def lint(path: Path):
         if side > 45: print(f"warn  figure #{f['id']}: {side} words of text inside the figure (outside the drawing and caption); move explanation to prose")
     return ok
 
+STRUCTURED = False
+
 if __name__ == "__main__":
-    if len(sys.argv) < 2: print(__doc__); sys.exit(2)
+    args = sys.argv[1:]
+    if "--structured" in args: STRUCTURED = True; args.remove("--structured")
+    if not args: print(__doc__); sys.exit(2)
     all_ok = True
-    for a in sys.argv[1:]:
+    for a in args:
         print(f"── {a}"); all_ok &= lint(Path(a))
     sys.exit(0 if all_ok else 1)
