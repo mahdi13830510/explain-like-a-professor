@@ -20,11 +20,14 @@ Each test lesson is scored 1–5 on each criterion. A lesson passes when no crit
 | 14 | **Prerequisites verified** | Specific facts used by the derivations are recapped or checked, even when the student says they know the topic | Facts like a duality or norm inequality used without proof or recap |
 | 15 | **Statement status and sources** | Definitions, assumptions, lemmas, theorems, heuristics and empirical results are labelled; paper claims cite the exact theorem/equation/section; own interpretations marked | Heuristics presented as proofs; claims about a paper without location; interpretations attributed to authors |
 | 16 | **Checkpoints and researcher's view** | Every major section ends with a checkpoint question and a researcher's view (why it matters, violated assumptions, limits, connections) | Questions only at the end; no critical perspective |
-
 | 17 | **Teaches the subject, not the source** | Student's slides/notes/code shape the coverage and notation, but the body text never narrates them; paper citations are quiet tags | "As slide 20 shows…", "your notes say…", "line 42 calls…", a guided tour of the PDF |
 | 18 | **No assumed familiarity** | Every term, symbol and theorem used is either taught, recalled with its meaning, or known to the student | Jargon in passing; "clearly", "by the spectral theorem" to a student who hasn't met it |
 | 19 | **Human voice** | Reads like a good textbook or 3Blue1Brown/Feynman: varied rhythm, specific claims, examples that show something; sections are shaped by their content | Stock AI phrases, em-dash and bold habits, identical section skeletons, arithmetic-only examples |
 | 20 | **Figure-rich, quiet, smooth** (interactive formats) | About one figure per idea; direct manipulation and animation; labels on the drawing; captions of one or two sentences | Two or three figures per lesson; legends and text panels inside figures; captions that list what each colour is |
+| 21 | **Fits the goal and depth** | The output is shaped by its success test: exam prep is mostly problems in the exam's format with solutions after; a summary is one page of claim → why → when with conditions kept; rigorous depth cards every equation; the setting is announced when non-default | A lecture labelled "exam prep"; a summary that drops assumptions or runs to three pages; "every formula" honoured only for the main one |
+| 22 | **Clean, distinguishing numbers** | Every worked example and problem stays exact by hand, was computed rather than guessed, and the likely wrong methods give different answers; illustrative numbers labelled, real data untouched | Long decimals to carry; 0/1/p = ½ examples where a wrong method gives the right answer; unchecked arithmetic |
+| 23 | **Verified literature** | Every cited paper was retrieved in the session, with an ID or link and a note of what was read; claims match what was read | Any citation from memory; a paper that doesn't exist or whose details are wrong; a paper's claim stated more strongly than it is |
+| 24 | **Respects the custom profile** (custom mode) | Round 1 asks only about form, with recommended options; the plan is the real component chain; every component gets exactly what its mark says; skipped prerequisites are recalled in a line where used; the profile line lists every mark; question-me-as-we-go stops and waits | Asks for purpose or deadline and then triages topics itself; drops or thins unmarked items to fit time; skips silently; dumps the whole lesson in a Socratic setting |
 
 `scripts/lint_prose.py` checks 17 and parts of 19 and 20 mechanically; the rest needs reading.
 
@@ -38,6 +41,11 @@ Also check: a worked example with realistic numbers that is computed fully and i
 4. "How does TCP congestion control work? Teach me."
 5. "Teach me Bayesian probability. I keep getting confused about priors, likelihoods and posteriors."
 6. (with lecture slides attached) "Explain this lecture to me, I don't get it." Fails criterion 17 if the lesson refers to slide numbers or narrates the slides.
+7. "I have an exam on <topic> in two days, closed book, mostly calculations. I always mess up <step>. Help me prepare." (criteria 21, 22)
+8. "summary: <topic>. I just need the gist on one page." (21)
+9. "Teach me <topic>. I want the reasoning behind every formula." (21, 22)
+10. "research: <topic>. I need to know what has been done and what's open." (21, 23)
+11. "custom: <topic>", answered as a student would in two turns, including a skipped prerequisite and "question me as we go" (24)
 
 ## How to re-run
 
