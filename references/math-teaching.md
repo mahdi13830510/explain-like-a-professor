@@ -71,6 +71,33 @@ For every equation that matters in a lesson:
 12. **Assumptions and limits**: where does the derivation use independence, linearity, differentiability, convexity, small-angle approximation…? What breaks if it fails?
 13. **Connections**: to the previous components and to where it's used.
 
+## Equation cards (rigorous depth)
+
+At standard depth the protocol above goes to the central equations. When the student asks for the reasoning behind *every* formula (rigorous depth, `modes.md`), every equation gets a compact card: the same questions, answered in a few tight lines.
+
+```
+σ² = E[(X − μ)²]                                         (variance)
+what     the average squared distance of X from its mean
+status   definition
+terms    X random variable (units u); μ = E[X] (units u); σ² (units u²)
+why      squared, not |X − μ|: differentiable everywhere, and variances of
+         independent variables add (absolute deviations don't); the price
+         is that big deviations dominate and the units are squared, which
+         is why σ = √σ² is reported
+checks   constant X → σ² = 0 ✓;  X = ±1 with equal probability → σ² = 1 ✓
+breaks   heavy tails: a t-distribution with 2 degrees of freedom has a
+         mean but σ² = ∞, so use the median absolute deviation instead
+```
+
+In LaTeX-rendering media the card can be a small table or a short paragraph per line; in HTML, a `<div class="card">` under the equation. The rules that keep cards useful:
+
+- **The status line is never skipped.** A definition presented as a derived result is the most common way a formula becomes "magic".
+- **"Why" names the alternative that was rejected.** "Why squared" is answered by what absolute value would have cost, "why 1/(n−1)" by what 1/n gets wrong. A why with no alternative is usually a restatement.
+- **Derived equations carry their derivation** in its own block just before the card (the standard below: one transformation per line, rule on the right); the card's status line points to it ("derived above") instead of repeating it. The card fields are always these six: what, status, terms, why, checks, breaks.
+- **Checks use clean numbers** (`numbers.md`) and fit in one to three lines.
+- **Shrink as the student shows mastery.** A formula the student has used correctly twice gets a one-line card ("Bayes' rule, as before"). Say once that you're doing this, so they can ask for full cards back.
+- **The depth goes where the idea is.** In a ten-line derivation, eight lines need only their rule; the one or two lines carrying the insight get a sentence of why.
+
 ## The derivation standard
 
 Never skip a mathematical transition. A derivation is complete when a student can reproduce every line from the line before *without* outside knowledge. Concretely, every step has:
