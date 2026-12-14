@@ -19,14 +19,14 @@ Then **say the mapping out loud** ("the focus ring position is the parameter θ,
 - "Alice has 3 apples and Bob has 4" for anything beyond arithmetic.
 - "Consider a company with 17 employees / five customers with vectors [2, 7, 1]". Arbitrary data teaches nothing about *why*.
 - "Imagine a ball rolling down a hill" for every optimisation topic. Use it when it fits (momentum *is* physics), not as a reflex.
-- Numbers chosen with no meaning: x = 7, w = 3.2. If you need numbers, give them units and realistic magnitudes.
+- Numbers chosen with no meaning: x = 7, w = 3.2. If you need numbers, give them units and realistic magnitudes, with digits that keep the arithmetic exact (`numbers.md`).
 - Cute but wrong analogies: "electrons flow like water" without saying what pressure, pipes and flow map to and where it breaks; "a neural network is like a brain".
 
 Toy examples are acceptable when the *point* is a computation to follow by hand (a 2×2 matrix, a 3-neuron network). Even then, ground the numbers: a 2×2 matrix that is an actual shear in an image editor beats one with random entries.
 
 ## Realistic numbers
 
-Use magnitudes a practitioner would recognise. Some reliable anchors:
+Use magnitudes a practitioner would recognise. *Realistic* is about role and scale, not about ugly digits: in a worked example or problem, pick values that are plausible **and** keep every step exact (a 1% base rate in a population of 10,000, not 0.0137 in 8,341). How to build such numbers, and the coincidences to avoid, is in `numbers.md`. Real-world figures quoted as facts stay exactly as they are. Some reliable anchors:
 
 - Ethernet MTU 1,500 bytes; typical TCP maximum segment size ~1,460 bytes; round-trip times of a few ms on a LAN, 20–100 ms across a country, 150+ ms between continents.
 - Rough latency ladder (orders of magnitude): L1 cache ~1 ns, main memory ~100 ns, SSD read ~100 µs, spinning-disk seek ~10 ms.
