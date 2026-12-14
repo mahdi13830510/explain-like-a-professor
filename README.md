@@ -80,7 +80,8 @@ Each one was built with Explain Like a Professor, verified in a headless browser
   | 💬 **Chat** | the full lesson inline, with figures |
 
 - **Verified, not just generated.** HTML lessons are loaded in a headless browser before you see them. It checks for JavaScript errors, broken math and widgets that don't respond, lints the prose and figures, and looks at screenshots. PDFs and slides are rendered and inspected; notebooks are executed. Nothing is ever described as rendered when it wasn't.
-- **Honest.** No invented statistics, anecdotes or citations. In paper mode it separates theorem, experiment, author claim, and its own interpretation.
+- **Numbers you can do by hand.** Worked examples and practice problems use concrete numbers built backwards from the answer, so every step stays exact (a matrix with eigenvalues 5 and 2, not 0.73 and 2.41) and a likely mistake can't land on the right answer by coincidence. A helper script generates and checks them.
+- **Honest.** No invented statistics, anecdotes or citations. Papers are listed only after being found and checked in the session, never from memory. In paper mode it separates theorem, experiment, author claim, and its own interpretation.
 - **Depth over breadth.** Big topics are split into complete parts with a roadmap instead of being compressed.
 
 ## Install
@@ -122,18 +123,37 @@ Upload the folder through the Skills API, or place it in `.claude/skills/` for t
 
 ## Modes
 
-These are chosen automatically from how you ask; you can also name one.
+Two dials, set from how you ask. You can also name them with a prefix: `exam: backprop`, `summary: Kalman filter`, `rigorous: attention`, `research: LoRA`, `exam+summary: hypothesis tests`.
 
-| Mode | Say something like | You get |
+**Goal**: what you're trying to do.
+
+| Goal | Say something like | You get |
 |---|---|---|
-| **Deep** (default) | "teach me…", "help me understand…" | the full component-by-component lesson, in parts if needed |
-| **Intuitive** | "give me the intuition", "no math" | problem, mental model, visuals |
-| **Mathematical** | "derive", "prove", "formally" | definitions, assumptions, complete derivations |
-| **Research** | an arXiv link or paper | prerequisites taught fully, then method, theory, experiments, critique |
-| **Implementation** | "implement from scratch" | theory → hand example → code that mirrors the math |
-| **Notebook** | "notes for my notebook" | dense, precise notes |
-| **Exam** | "practice problems", "test me" | must-know derivations, tiered problems, classic mistakes |
-| **Quick** | short factual questions | a direct answer in a few sentences |
+| **Learn** (default) | "teach me…", "help me understand…" | the full component-by-component lesson, in parts if needed |
+| **Exam** | "I have an exam on…", "practice problems", "test me", past papers | a plan for the time you have left, problems matched to your exam's format (solutions after you try), an error log, a mock exam, a formula sheet built from your memory |
+| **Research** | an arXiv link → the paper taught; "related work on…", "state of the art" → a field map | for a field: how the ideas developed, a comparison table, open problems and a reading order, with every paper found and checked live, never cited from memory |
+| **Implement** | "implement from scratch" | theory → hand example → code that mirrors the math |
+| **Notes** | "notes for my notebook" | dense, precise notes that keep the derivations |
+
+**Depth**: how much each idea gets.
+
+| Depth | Say something like | You get |
+|---|---|---|
+| **Quick** | a short question | a direct answer in a few sentences |
+| **Summary** | "summarise", "the gist", "one page" | one page: the key ideas, each with its reason and its conditions; the core equations; common confusions; recall questions |
+| **Standard** (default) | | the full treatment of the central equations |
+| **Rigorous** | "reasoning for every formula" | every equation gets a card: what it computes, whether it's a definition, assumption or result, why it has this form, where it comes from, checks, and what breaks |
+
+Add **intuitive** ("no math") or **formal** ("prove it") to any of them. The old mode names (Deep, Mathematical, Notebook, Quick) still work.
+
+**Custom**: `custom: <topic>` asks instead of guessing. First a few multiple-choice questions about *how* you want to learn:
+- read a lesson, be questioned as you go, try problems first, or practice only;
+- how much math;
+- examples from your own field;
+- format;
+- how long a sitting is.
+
+Then it shows the plan of everything the topic is built from, and you mark each part *emphasize*, *brief* or *skip*. Nothing you didn't mark is dropped or thinned, and a one-line profile confirms it all. Save a setup as a preset (`finals`) and reuse it with `finals: <topic>`.
 
 ## Sample lessons
 
@@ -150,8 +170,14 @@ These are chosen automatically from how you ask; you can also name one.
 | [RSA](tests/sessions/round2-rsa.md) | chat | talking securely to a bank over café Wi-Fi |
 | [TCP congestion control](tests/sessions/tcp-congestion-control.md) | chat | an unknown bottleneck and the 1986 congestion collapse |
 | [A research paper: FedMuon](showcase/fedmuon-part1.md) | chat + figures | why averaging normalized updates finds a median, not the optimum |
+| [Exam prep: eigenvalues](tests/sessions/round5-exam-eigen.md) | chat | an exam in two days: a plan, re-teaching of the weak spots, tiered problems, a mini-mock |
+| [Every formula justified: Poisson + MLE](tests/sessions/round5-rigorous-poisson.md) | chat + figures | slicing an hour into n coin flips and letting n → ∞ |
+| [One-page summary: bias–variance](tests/sessions/round5-summary-bias-variance.md) | chat | why a biased estimator can beat an unbiased one |
+| [Research map: test-time training](tests/sessions/round5-research-ttt.md) | chat | 39 papers, every one retrieved and checked live |
+| [Custom mode, question me as we go](tests/sessions/round6-custom-socratic.md) | chat, multi-turn | the student marks the plan, gets it wrong once, and the tutor finds the exact misstep |
+| [Custom mode, 20-minute parts](tests/sessions/round6-custom-read.md) | chat, multi-turn | short sittings mean more parts, never thinner ones |
 
-The chat lessons were written by fresh Claude instances that had only this skill, and were scored against the [rubric](tests/rubric.md) (13 criteria at the time; it now has 20).
+The chat lessons were written by fresh Claude instances that had only this skill, and were scored against the [rubric](tests/rubric.md) (13 criteria at the time; it now has 24).
 
 ## How it's built
 
@@ -170,12 +196,17 @@ explain-like-a-professor/
 │   ├── examples-guide.md        mechanism-matched examples and a fact-checked example bank
 │   ├── technical-subjects.md    algorithms, systems, networks, databases, ML, physics, stats
 │   ├── research-papers.md       teaching (not summarizing) a paper
+│   ├── literature-search.md     finding related papers: verified in-session only, snowballing, field maps
+│   ├── custom-mode.md           custom mode: form-only questions, the plan you mark up, interaction styles, presets
+│   ├── exam-prep.md             exam preparation: plans by time left, past papers, problem design, error log, mocks
+│   ├── numbers.md               clean numbers: build backwards, stay exact, the wrong-method test, recipes
 │   ├── implementation.md        theory → code that mirrors the math
 │   ├── assessment.md            checks, mistake repair, retrieval and spacing
-│   └── modes.md                 output shape for every mode
+│   └── modes.md                 goal × depth: triggers, prefixes, output shapes
 ├── templates/html-lesson/       design system v3 + runtime (book typography, quiet figures, TOC, KaTeX, step-by-step derivations, SVG plotting, handles, tweens, play/step, self-tests)
 ├── scripts/check_html.py        headless-browser verification: JS errors, math, widget self-tests, overflow, screenshots, prose lint
-├── scripts/lint_prose.py        flags references to slides/notes, machine-writing tells, too few figures, legend-style captions
+├── scripts/lint_prose.py        flags references to slides/notes, machine-writing tells, messy numbers, too few figures, legend-style captions
+├── scripts/nice_numbers.py      builds and checks hand-friendly numbers: integer eigenpairs, exact data sets, Bayes counts, the wrong-method test
 ├── examples/                    style-calibration sessions
 ├── showcase/                    finished lessons
 └── tests/                       rubric, generated lessons, evaluation report
