@@ -111,3 +111,83 @@ Test: built `showcase/derivatives/` (The Derivative, Part 1) with the template.
 Lesson learned and written into the skill: automated checks are necessary but not sufficient. The "look at the screenshots yourself" step is mandatory.
 
 Known limitation: headless Chromium's CLI can't go below 500px wide, so the "narrow" check is 500px, not a true phone width.
+
+## Round 5: modes as goal × depth, clean numbers, verified literature (v2.1)
+
+The user asked for modes that fit different purposes: exam preparation, one-page summaries, reasoning behind every formula, and research with real related papers. They also asked that worked numbers stay concrete but hand-friendly: exact integers rather than values like 324.32423 / 23423. Two research passes grounded the design:
+- learning science: Dunlosky et al. 2013; Roediger & Karpicke 2006; Cepeda et al. 2008; Rohrer; Kalyuga et al. 2003; Sherin 2001;
+- citation fabrication rates: Walters & Wilder 2023; Linardon et al. 2025;
+- snowballing: Wohlin 2014;
+- example choice and number choice: Rowland et al. 2003; Zazkis et al. 2008; Gigerenzer & Hoffrage 1995; Towse & Campbell 2016.
+
+Changes:
+- **Modes became two dials plus a style:**
+  - goal: learn, exam, research, implement, notes;
+  - depth: quick, summary, standard, rigorous;
+  - style: intuitive, formal.
+  - Explicit prefixes (`exam: …`) win over inferred settings. Non-default settings are announced in one line. Old mode names still work.
+- New `references/exam-prep.md`: the exam profile, plans by time left, past-paper analysis, interleaved tiered problems, method-identification drills, backward-faded worked examples, confidence ratings, an error log, formula sheets drafted from memory, and mock exams.
+- New `references/literature-search.md`: no citation from memory, surveys first and then seeds and snowballing through OpenAlex, Semantic Scholar and arXiv, field maps (lineage, comparison table, open problems, reading order), and what-was-read markers.
+- New `references/numbers.md`, with the matching non-negotiable rule 11:
+  - build backwards from the answer;
+  - keep every step exact;
+  - the wrong-method test;
+  - a coincidence table;
+  - a verified recipe table by subject.
+- Summary depth (one page, claim → why → when, conditions never dropped) and rigorous depth (six-field equation cards) in `modes.md` and `math-teaching.md`.
+- New `scripts/nice_numbers.py`: exact construction and checking of examples, including the `distinct` wrong-method test.
+- `lint_prose.py`: a messy-decimal warning and a `--structured` flag.
+
+Test: four fresh instances that had only the skill files, in a terminal (chat) setting.
+
+| Session | Prompt | Words | Result |
+|---|---|---|---|
+| [Exam](sessions/round5-exam-eigen.md) | eigenvalues/diagonalization, closed book, exam in two days, named weak spots | ~5,400 | Pass on content: every problem built backwards and verified; the wrong-method test caught a mock matrix where P⁻¹DP = PDP⁻¹ and it was replaced. Too long, and about half re-teaching |
+| [Summary](sessions/round5-summary-bias-variance.md) | `summary:` bias–variance before a quiz | ~1,100 | Pass: claim → why → when, assumptions kept, a distinguishing example (shrinkage wins at μ = 2, loses at μ = 4). Over one page |
+| [Rigorous](sessions/round5-rigorous-poisson.md) | Poisson + MLE, "reasoning behind every formula" | ~5,900 | Pass: every equation carded, real data (Bortkiewicz) checked by web search, wrong answers distinct (median 2.5, mode 2, n−1 → 24/7). Over the part budget |
+| [Research](sessions/round5-research-ttt.md) | `research:` test-time training for LMs, thesis start | ~6,300 | Pass: 39 references, all retrieved via the arXiv/OpenAlex/Semantic Scholar APIs; an independent re-check of 7 (including 2026 preprints) matched title, authors and date exactly |
+
+Issues the instances reported, all fixed:
+- **Exam mode:**
+  - no plan for 2–3 days, so one was added;
+  - unclear how much teaching was allowed, now about a quarter of the output, with a full lesson offered instead;
+  - no length budget, now 2,000–3,500 words per session with more sets in later turns;
+  - a diagnostic set even when weak spots were named, now skipped;
+  - solution placement in a single message, now specified.
+- **Summary:** "one page" now means 400–700 words. `<details>` doesn't hide anything in a terminal, so answers go under an Answers heading. The recap ban doesn't apply to summaries.
+- **Equation cards:** the fields disagreed between `modes.md` and `math-teaching.md`, now six fields in both. Derivations go in their own block before the card. Cards count toward the part budget.
+- **Numbers:** special values are fine when deliberate. The wrong-method test applies to whatever the question asks for (a whole matrix or one entry). Practice problems get fresh numbers instead of the recipe examples.
+- **Format question:** it no longer holds up summary, exam or notes requests.
+- **Reading loads:** a typical reading load for each setting is now in SKILL.md.
+- **Field maps:** which lesson rules apply, length by purpose, venue metadata, and a fallback when rate-limited.
+- **Citation scope:** naming a well-known phenomenon needs no citation. Datasets follow the general fact-checking rule.
+
+## Round 6: custom mode
+
+The user asked for a mode that asks the student instead of guessing. Their concern was bias: if the model is told the *purpose* or the *time available*, it decides on its own what is important and quietly drops or thins the rest. So the design separates the two kinds of decision:
+- **Form** (how to learn, how much math, which field the examples come from, format, sitting length) is asked in round 1.
+- **Coverage** is decided by the student in round 2, by marking the component map emphasize / brief / skip. Unmarked items get the full treatment.
+- Sitting length sets pacing only.
+- A profile line lists every mark, so nothing is dropped silently.
+
+Spec: `references/custom-mode.md`.
+
+Test: two fresh instances, each in a multi-turn conversation where the evaluator played the student.
+
+| Session | What was tested | Result |
+|---|---|---|
+| [Question me as we go: diagonalization](sessions/round6-custom-socratic.md) | an ML student; skips two prerequisites, adds a topic (whitening), gives a wrong answer (multiplied by P instead of P⁻¹), then the right one | Pass. Form-only questions with the format question skipped (a terminal means chat). The map was the real dependency chain, and the "your call" suggestion stayed unmarked. The added item kept the numbering stable. The profile line planned one-line recalls for the skipped prerequisites. Each piece was short and ended on one question. The wrong answer got the right diagnosis: what was right, the direction error, a rebuild check showing (71, 97) ≠ (5, 7), and a new 1-D picture. Numbers were built backwards (det P = 1) |
+| [Read it in 20-minute parts: Markov chains](sessions/round6-custom-read.md) | short sittings must not thin content; a reserved preset name, then a valid one | Pass. Parts came in at about 1,790 words each. The *brief* item got exactly the brief treatment, and the unmarked items got full derivations. The tutor stated "marking lines brief or skip shortens it; I won't shorten it any other way". The preset name `exam` was refused with the reason and nothing saved. `deepread` was saved with the round-1 answers only, in the sandbox home |
+
+Issues the instances reported, all fixed in `custom-mode.md`:
+- **Option order:** the recommended option is now always listed first and marked. The examples question now has explicit rules for when the student's field is known and when it isn't.
+- **Pacing:** sittings in Socratic mode are counted in exchanges (4–6 for 20 minutes, 8–12 for 45).
+- **Wrong answers:** the retry uses a related question with new numbers. The tutor moves on only after a right answer. After two misses it works the problem in full.
+- **Skipped prerequisites:** they're trusted. If the student's answers later show a gap, the tutor offers to un-skip; it never silently re-teaches.
+- **Added topics** get the next free number, so the student's marks never shift. Later topics get their own small map when reached.
+- **Field examples vs clean numbers:** when the field's natural objects (symmetric covariances) would break the number rules, the mechanism is taught on a built example and the field's real object comes in at the component where it belongs.
+- **Read-it checkpoints:** the next part doesn't wait for answers, and deferred answers are carried forward.
+- **Profile line:** a skip's reason appears only when the student gave one. Bold labels in the line are layout. The line doesn't count toward the word budget.
+- **Presets:** the offer is made once and never repeated after a decline. The stored line format is pinned down. Reserved names are explained and nothing is saved until the student picks another; names that only contain a reserved word are fine.
+- **Reading load:** the custom row in SKILL.md now lists the files explicitly.
+- **`nice_numbers.py distinct`** now compares vectors and matrices entry by entry.
