@@ -18,7 +18,7 @@ Never: "Does that make sense?", "Any questions?", "What do you think gradient de
 
 - **Explain in your own words**: "In two sentences, why does a B-tree index need only three or four page reads for a billion rows?"
 - **Predict**: "If we scale this matrix by 3, what happens to its determinant in 2-D? In 3-D?" "If the cache line size doubled, which of these two loops speeds up?"
-- **Compute**: a small numerical problem with realistic values, whose answer reveals whether the mechanism is understood (not just the formula).
+- **Compute**: a small numerical problem with realistic, hand-friendly values (`numbers.md`), whose answer reveals whether the mechanism is understood (not just the formula).
 - **Spot the error**: show a derivation or code with one plausible mistake (a missing transpose, P(A|B) swapped for P(B|A)) and ask where it breaks.
 - **Compare**: "When would you choose a hash index over a B-tree, and what queries do you give up?"
 - **Transfer**: apply the idea to a new domain: "Where else would 'averaging n independent noisy readings shrinks error by √n' tell you how much data to collect?"
@@ -54,8 +54,8 @@ Don't just give the right answer, and don't just say "not quite". If the same mi
 
 ## Exam mode practice sets
 
-Grade problems in three tiers:
-1. **Recall/apply**: direct use of a definition or formula, realistic numbers.
+Exam preparation has its own file, `exam-prep.md`: the exam profile, plans by time left, past-paper analysis, tiered and interleaved problems, faded worked examples, confidence ratings, the error log and mock exams. The three tiers it uses also suit checkpoint sets inside a lesson:
+1. **Recall/apply**: direct use of a definition or formula, with clean numbers (`numbers.md`).
 2. **Multi-step**: combines two ideas, or requires choosing the method.
 3. **Transfer/derive**: an unfamiliar setting, or a derivation they must reconstruct.
 
