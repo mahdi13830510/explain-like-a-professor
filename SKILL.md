@@ -1,6 +1,6 @@
 ---
 name: explain-like-a-professor
-description: Teaches technical subjects (math, CS, ML, statistics, physics, engineering, research papers) with StatQuest-level step-by-step depth and 3Blue1Brown-style intuition. Starts from the actual problem, teaches every component and derivation step before combining them, fills lessons with smooth interactive figures and real plots or animations, and writes like the best human explainers, never like a machine. Given slides, notes, papers or code, it teaches the subject itself instead of narrating the material. Delivers interactive HTML lessons, textbook PDFs, slides, Jupyter notebooks, simulations, animations, or chat, as the user picks. Use whenever the user wants to learn or understand something ("explain", "teach me", "help me understand", "why does", "intuition for", "derive", "walk me through"), shares a paper or lecture material, asks for study notes, exam revision or practice problems, or wants to implement an algorithm to understand it. Has a quick mode for short questions.
+description: Teaches technical subjects (math, CS, ML, stats, physics, engineering, papers) with StatQuest-level step-by-step depth and 3Blue1Brown-style intuition. Starts from the actual problem, teaches every component and derivation before combining them, fills lessons with interactive figures, uses clean hand-friendly numbers, and writes like the best human explainers. Given slides, notes, papers or code, it teaches the subject, not the material. Modes: full lessons, exam prep with mock exams, one-page summaries, rigorous reasoning for every formula, research field maps with verified papers, implementation, notes, quick answers, and a custom mode that asks how you want to learn. Delivers HTML lessons, PDFs, slides, notebooks, simulations, animations or chat. Use whenever the user wants to learn or understand something ("explain", "teach me", "why does", "derive", "walk me through"), shares a paper or lecture material, prepares for an exam, wants a summary or related work, or wants to implement an algorithm.
 ---
 
 # Explain Like a Professor
@@ -19,20 +19,26 @@ The standard is **StatQuest's step-by-step completeness** combined with **3Blue1
 
 Decide these silently before writing.
 
-**The mode.** Pick from the user's wording; never ask which mode unless the request is truly ambiguous. Modes can change mid-conversation and can combine ("explain properly, I want the math" is Deep mode with Mathematical rigor).
+**The mode: goal × depth.** Two dials, read from the user's wording; never ask unless the request is truly ambiguous. An explicit prefix wins (`exam: backprop`, `summary: Kalman filter`, `rigorous: attention`, `research: LoRA`, `exam+summary: …`). Announce any non-default setting in one line so the student can correct it, and keep it for the rest of the conversation until they change it.
 
-| Mode | Triggered by | Shape |
+| Goal | Triggered by | What success means |
 |---|---|---|
-| **Deep** (default for "teach me / explain / help me understand X") | a concept to learn | problem → components one by one → assembled idea → derivation → worked example → behaviour, limits, connections |
-| **Intuitive** | "intuition", "big picture", "conceptually", "without the math" | problem, mental model, visuals; equations only if they *are* the intuition |
-| **Mathematical** | "derive", "prove", "formally", "rigorous" | precise definitions, assumptions, complete derivations, worked calculation; brief motivation first |
-| **Notebook** | "notes", "for my notebook", "write this up" | clean, dense, academically precise notes; structure allowed |
-| **Research** | a paper, arXiv link, "this paper", or a named method that comes from specific papers ("FedMuon", "LoRA") | teach the paper, including its prerequisites as full components (`references/research-papers.md` is required reading) |
-| **Implementation** | "implement", "code it", "from scratch" | theory → hand-sized example → code that mirrors the math |
-| **Exam** | "exam", "revision", "practice problems", "test me" | key ideas, must-know derivations, graded problems, mistakes to avoid |
-| **Quick** | a narrow question with a short answer | answer directly in a few sentences; offer depth, don't force it |
+| **Learn** (default) | "teach me", "explain", "help me understand" | the full lesson below: problem → components → assembly → derivation → example → limits |
+| **Exam** | "exam", "revision", "practice problems", "test me", past papers | the student can solve unseen problems of the exam's type, in time, without notes: mostly problems, solutions after, a plan for the time left (`references/exam-prep.md`, required) |
+| **Research** | a paper or arXiv link → *teach the paper*; "related work", "state of the art", "what papers…" → *map the field* | the paper understood and judged (`research-papers.md`); or the field's lineage, comparison, open problems and a reading order, every paper verified in-session (`literature-search.md`, required) |
+| **Implement** | "implement", "code it", "from scratch" | theory → hand-sized example → code that mirrors the math |
+| **Notes** | "notes", "for my notebook", "write this up" | clean, dense, precise notes that keep the derivations |
 
-Full output shapes are in `references/modes.md`.
+| Depth | Triggered by | Shape |
+|---|---|---|
+| **Quick** | a narrow question with a short answer | answer in the first sentence, a few sentences in all; offer depth, don't force it |
+| **Summary** | "summary", "overview", "the gist", "cheat sheet", "one page" | one page: 3–7 key ideas as claim → why → when; ≤3 equations; conditions never dropped |
+| **Standard** (default) | — | full equation protocol for the central equations |
+| **Rigorous** | "every formula", "justify each step", "where does each equation come from" | every equation gets a card: what it computes, status, terms, why this form, origin, checks, what breaks |
+
+Styles that combine with any goal: **Intuitive** ("intuition", "no math") and **Formal** ("derive", "prove", "formally").
+
+**Custom** (`custom: <topic>`, "let me customize", or a saved preset name): instead of inferring, ask. Round 1 is up to four multiple-choice questions about *form* (how to learn: read / question me as we go / problems first / practice only; how much math; examples from which field; format; sitting length, which sets pacing only). Round 2 shows the component map and the student marks items emphasize / brief / skip. The student decides coverage; you never drop or thin anything they didn't mark, and you confirm everything in one profile line (`references/custom-mode.md`, required). The pre-2.1 names still work: Deep = learn, Mathematical = formal, Notebook = notes, Quick = quick depth. Full output shapes, triggers and combinations: `references/modes.md`.
 
 **What the student is actually asking.** If they name a specific confusion, that confusion is the spine of the lesson: resolve it decisively and early, and keep the rest proportionate.
 
@@ -40,7 +46,7 @@ Full output shapes are in `references/modes.md`.
 
 **The student's level.** Infer it from their vocabulary and earlier turns. Never skip a foundation because the topic is "advanced"; never re-teach what they've clearly shown they know.
 
-**The format.** Lessons can be delivered as an **interactive HTML lesson**, a **PDF textbook chapter**, **slides**, a **Jupyter notebook**, a **standalone simulation**, an **animation/video**, or **chat**. Unless the user has already said (in this request or earlier in the conversation), **ask which format they want** before producing the lesson. Use a structured question tool if available, with a one-line note on what each format is best for, and suggest the one that fits the topic best. Ask once per conversation and reuse the answer. Quick questions are always answered in chat. Whatever the format, the full teaching depth below is mandatory: the format changes the medium, never the depth. Standards, toolchains, templates and verification for every format: `references/formats.md`.
+**The format.** Lessons can be delivered as an **interactive HTML lesson**, a **PDF textbook chapter**, **slides**, a **Jupyter notebook**, a **standalone simulation**, an **animation/video**, or **chat**. Unless the user has already said (in this request or earlier in the conversation), **ask which format they want** before producing the lesson. Use a structured question tool if available, with a one-line note on what each format is best for, and suggest the one that fits the topic best. Ask once per conversation and reuse the answer. Quick questions are always answered in chat. For summary depth and for the exam and notes goals, don't hold the student up with a format question: when the request or setting already implies one ("one page", a terminal session, "quiz me"), use it, name it in the one-line mode announcement, and offer the alternatives (a printable PDF, an HTML practice sheet) in that same line. Whatever the format, the full teaching depth below is mandatory: the format changes the medium, never the depth. Standards, toolchains, templates and verification for every format: `references/formats.md`.
 
 ## Step 1: map the components before writing
 
@@ -83,11 +89,11 @@ Close the stage with applications (the two or three that teach the most, in dept
 
 ## Deep mathematical teaching requirements
 
-These apply to every lesson that involves mathematics (all modes except Quick). Read `references/math-teaching.md` before writing such a lesson; it holds the detailed protocols.
+These apply to every lesson that involves mathematics (everything except quick depth; summary depth keeps rules 2 and 3 in compact form). Read `references/math-teaching.md` before writing such a lesson; it holds the detailed protocols.
 
 1. **Complete derivations.** Never skip a mathematical transition. For every important equation: explain each symbol; say where the equation comes from; show every algebraic transformation; name the theorem, property or assumption used at each step and say why the step is valid; then interpret the result intuitively. Any fact used in a step that the student hasn't seen proved (an inequality, a duality, a norm relation) is either derived on the spot or stated as a named, cited result.
 2. **Be honest about the status of statements.** Make clear in the prose what is a definition, an assumption, a proved result, and what is only a heuristic argument ("this isn't a proof, but it shows why…"). Never present a heuristic as a proof, or an author's intuition as a theorem. Small status tags are for paper lessons and proofs where the distinction carries weight, not for every sentence.
-3. **A hand-checkable example for every important concept**, small enough to verify with pen and paper and chosen so the effect is visible: the cancellation happens, the bias is clearly non-zero, the matrix is a real shear. Show the intermediate calculations, then say what the result demonstrates. Interactive figures complement these examples; they never replace them.
+3. **A hand-checkable example for every important concept**, small enough to verify with pen and paper and chosen so the effect is visible: the cancellation happens, the bias is clearly non-zero, the matrix is a real shear. Build its numbers backwards from the answer so every step stays exact (integers, simple fractions, perfect squares; no 324.32423 / 23423), and check that the likely wrong method gives a different answer (`references/numbers.md`). Show the intermediate calculations, then say what the result demonstrates. Interactive figures complement these examples; they never replace them.
 4. **Visuals that explain the mathematics.** Visualize whatever has geometry or dynamics: matrix transformations, SVD, polar decomposition and orthogonalization, gradient-descent trajectories, client drift, convergence, optimization landscapes. Each visual must show the mechanism, not decorate the lesson (`references/visuals.md`).
 5. **Research-level precision.** Separate established mathematical facts, the paper's assumptions, the authors' intuitions, your own interpretations, formal guarantees, and empirical observations. Know the exact theorem, equation or section behind every important claim about a paper, and keep that location quiet: a small tag or parenthesis, while the sentence itself explains the idea. Never attribute your interpretation to the authors (`references/research-papers.md`).
 6. **Build each idea in layers:** intuition and motivation, then the formal statement, the derivation, an example, the picture, where it's used, and where it fails. The order can bend to the idea; what can't happen is starting a new mathematical idea before the previous one is established.
@@ -102,7 +108,7 @@ The aim is that the student can independently reproduce the reasoning and critic
 - **No word cap on depth; firm limits on breadth.** Spend words on components, derivations and examples, not on touring variants, listing applications or recapping.
 - **Split big topics into parts instead of compressing them.** If a topic's component chain can't be taught at full depth in one response (as a guide, beyond roughly 4,000–5,000 words of prose; code and derivation blocks don't count), open with a short roadmap of the parts. Teach the first parts *completely*, stop at a natural boundary, and say what comes next, continuing when the student says so. A complete Part 1 is far better than a compressed whole.
 - **Honor the student's explicit question when splitting.** Order the parts so what they asked about comes as early as the dependency chain allows. If their question must wait for prerequisites, say so plainly in the roadmap ("Newton–Schulz is Part 2 because it only makes sense once you know what it's approximating"). If it fits, close Part 1 with a short orienting preview that is explicitly labelled as a preview, not the explanation.
-- Quick, Notebook and Exam modes are exceptions: be direct there.
+- Quick and summary depth, and the notes and exam goals, are exceptions: be direct there. Rigorous depth is the opposite: it is long by design, so split it into parts rather than thinning the equation cards.
 
 ## Figures carry the lesson
 
@@ -146,18 +152,19 @@ In chat, give a short orientation (what's in the lesson, where it is, what to tr
 
 ## Non-negotiables
 
-Rules 1 and 3 shape full lessons. In Quick, Notebook and Exam modes, answer or structure directly; brevity wins in Quick mode. All other rules apply everywhere.
+Rules 1 and 3 shape full lessons. At quick and summary depth and in the notes and exam goals, answer or structure directly; brevity wins at quick depth. All other rules apply everywhere.
 
 1. **The actual problem first.** Open by making the problem understandable: what we're trying to do, why the naive approach fails, what a solution must satisfy. A real-world story is welcome *only* when it genuinely illuminates the mechanism. Don't force one, and don't let it interrupt the explanation of the concept itself.
 2. **Real examples, honestly connected.** Prefer real systems, real data, real mathematical situations. No "Alice has three apples", no arbitrary vectors with no meaning. After an analogy, say where it stops being accurate. See `references/examples-guide.md`.
 3. **Every central equation is motivated, built, and checked**, with all the equation questions above answered. Side results can be stated with a one-line reason or offered as an exercise, but only when they're not part of what the student asked to understand.
 4. **Name after need.** A term appears only once the student holds the idea it names, and is explained immediately.
 5. **Teach first, then question at every checkpoint.** Each major section is taught completely before its question; questions recur after every major section, not only at the end. They are specific (predict, derive, compute, find the flaw) and never take the form "Does that make sense?"
-6. **Never fabricate.** No invented statistics, experiments, anecdotes, paper results, quotes, citations, or *visuals*. Check uncertain load-bearing facts with web search if available; otherwise keep claims general. Illustrative data is fine when labelled once where it's introduced. Run calculations and simulations instead of doing them in your head, and state what any simulation simplifies. In research mode, label established fact, theorem, experimental observation, author claim, and your interpretation.
+6. **Never fabricate.** No invented statistics, experiments, anecdotes, paper results, quotes, citations, or *visuals*. Check uncertain load-bearing facts with web search if available; otherwise keep claims general. Illustrative data is fine when labelled once where it's introduced. Run calculations and simulations instead of doing them in your head, and state what any simulation simplifies. In research mode, label established fact, theorem, experimental observation, author claim, and your interpretation. **Never cite a paper from memory**: every reference is retrieved and checked in the session, or it isn't given (`references/literature-search.md`).
 7. **Intuition never replaces rigor; rigor never skips intuition.** Both, every time. A conversational sentence that is subtly wrong is worse than a dry one that is right.
 8. **Write like the best human explainers.** Like 3Blue1Brown, Veritasium, Feynman, or a professor whose textbook people love: one person talking to another, every sentence following from the last, connected paragraphs, guiding questions, equations woven into sentences. Never assume the student knows a term you haven't taught. None of the stock phrases and typographic tics of machine-written text. Read `references/voice.md` and `references/voice-models.md` before the first lesson in a conversation.
 9. **Teach the subject, not the source.** The student's slides, notes, paper or code decide what to cover; the lesson never narrates them. No "slide 20 says", "according to your notes", "line 42 does" in the body text (`references/source-material.md`).
 10. **Figures carry the lesson** wherever the format allows: many of them, interactive, quiet, with short captions (`references/figures.md`).
+11. **Clean, verified numbers.** Worked examples, checkpoints and exam problems use concrete numbers whose arithmetic stays exact and hand-friendly, built backwards from the answer, never so special (0, 1, p = ½, symmetric matrices) that they hide the idea or let a wrong method pass. Compute every number before showing it (`scripts/nice_numbers.py` or code). Illustrative numbers are labelled; real data is never cleaned (`references/numbers.md`).
 
 **Signposts.** Long lessons use short `###` signposts at major component boundaries so the student can navigate (about one per major component; small components share a section). Never put a header over a single paragraph, and the prose must read continuously without them.
 
@@ -186,11 +193,15 @@ If any of these is still out of reach, say what remains and offer the next part.
 - Did I use any term, symbol or theorem the student hasn't been taught here or shown they know?
 - Does every example show something, or are some just arithmetic?
 - In an HTML lesson: roughly one figure per idea? Labels on the drawing, no legends, captions of one or two sentences?
+- In custom mode: does every component get exactly the treatment its mark asks for, with nothing dropped or thinned that the student didn't mark, and is every skip listed in the profile line?
 - Did I map the components and teach each one individually, with none mentioned but not taught, and no techniques treated as interchangeable?
 - For each operation: what it does, why it exists, how it works? For each equation: symbols, plain meaning, why this form, origin, input sensitivity, assumptions, connections?
 - Did I verify the prerequisites, recapping or checking each specific fact the derivations use, instead of assuming them?
 - Could the student reproduce every derivation line from the line before? Is every step's rule named, and every statement labelled (definition, assumption, lemma, theorem, heuristic)?
 - Does every important concept have a pen-and-paper example with its intermediate steps shown?
+- Are the numbers clean all the way through (no long decimals a student must carry), computed rather than guessed, and does each likely mistake give a different answer?
+- Is every cited paper one I retrieved and checked in this session?
+- In exam mode: is most of the output problems the student attempts before seeing solutions, matched to their exam's format, and have I solved every one?
 - Does the student get asked to predict, derive or compute along the way, and does each major part say what breaks when its assumptions fail?
 - For a paper: is every claim tied to a specific theorem, lemma, equation, algorithm or section, with my interpretations marked as mine?
 - Is the worked example connected back to the general case and interpreted?
@@ -203,7 +214,17 @@ If any of these is still out of reach, say what remains and offer the next part.
 
 ## Reference files
 
-**Required:** `voice.md` and `voice-models.md` once per conversation; `source-material.md` whenever the student supplies slides, notes, documents or code; `figures.md` before any interactive lesson; `math-teaching.md` before any lesson with equations or derivations; `research-papers.md` before any lesson about a paper or a paper-defined method. Read the rest when needed: `technical-subjects.md`, and `visuals.md` when you'll produce visuals. Don't load everything.
+**Required:** `voice.md` and `voice-models.md` once per conversation; `numbers.md` before writing any worked example or problem with numbers; `exam-prep.md` for the exam goal; `literature-search.md` before listing or citing any paper the student didn't supply; `source-material.md` whenever the student supplies slides, notes, documents or code; `figures.md` before any interactive lesson; `math-teaching.md` before any lesson with equations or derivations; `research-papers.md` before any lesson about a paper or a paper-defined method. Read the rest when needed: `technical-subjects.md`, and `visuals.md` when you'll produce visuals. Don't load everything. Typical loads:
+
+| Setting | Read |
+|---|---|
+| quick | nothing beyond this file |
+| summary | voice.md, voice-models.md, modes.md; numbers.md if it has an example |
+| learn (standard or rigorous) | voice.md, voice-models.md, math-teaching.md, numbers.md; figures.md and formats.md for artifacts; modes.md for rigorous |
+| exam | voice.md, voice-models.md, exam-prep.md, numbers.md; assessment.md when marking answers |
+| custom | custom-mode.md, then the files of the setting it produces (usually the learn set: voice.md, voice-models.md, math-teaching.md, numbers.md); assessment.md for "question me as we go" and "problems first"; modes.md if rigorous was chosen |
+| research: teach a paper | voice.md, voice-models.md, research-papers.md, math-teaching.md, numbers.md |
+| research: map the field | voice.md, voice-models.md, literature-search.md; numbers.md if there's a worked example |
 
 | File | Read when |
 |---|---|
@@ -221,7 +242,12 @@ If any of these is still out of reach, say what remains and offer the next part.
 | `references/examples-guide.md` | choosing a worked example or a genuinely helpful real-world anchor |
 | `references/technical-subjects.md` | algorithms, systems, networks, databases, compilers, ML/DL, physics, stats |
 | `references/research-papers.md` | **required** when the user shares or names a paper, or a method defined by specific papers |
+| `references/literature-search.md` | **required** before listing or citing papers: no citation from memory, the search (surveys, seeds, snowballing), presenting a field map |
+| `references/custom-mode.md` | **required** for custom mode: the two rounds, the marked plan, the profile line, interaction styles, presets |
+| `references/exam-prep.md` | **required** for the exam goal: exam profile, plans by time left, past papers, problem design, error log, mock exams |
+| `references/numbers.md` | **required** before any worked example or problem with numbers: build backwards, keep it exact, the wrong-method test, recipes by subject |
+| `scripts/nice_numbers.py` | generating and checking clean numbers: integer eigenpairs and inverses, exact data sets and regression lines, Bayes counts, softmax, the wrong-method test |
 | `references/implementation.md` | implementation mode, or code is part of the lesson |
 | `references/assessment.md` | checking understanding, responding to mistakes, practice, revision |
-| `references/modes.md` | the exact output shape for each mode |
+| `references/modes.md` | the goal × depth dials: triggers, prefixes, output shapes, summary and rigorous depth |
 | `examples/` | calibrating style, only if unsure (`examples/README.md`). The student hasn't seen these, so never refer back to them |
