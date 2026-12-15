@@ -191,3 +191,45 @@ Issues the instances reported, all fixed in `custom-mode.md`:
 - **Presets:** the offer is made once and never repeated after a decline. The stored line format is pinned down. Reserved names are explained and nothing is saved until the student picks another; names that only contain a reserved word are fine.
 - **Reading load:** the custom row in SKILL.md now lists the files explicitly.
 - **`nice_numbers.py distinct`** now compares vectors and matrices entry by entry.
+
+## Round 7: figures that build intuition (v2.2)
+
+The user reported that the skill was biased toward drawing many figures, and that most of them were forced and not intuitive. The causes:
+- **A quota.** The skill asked for 8–15 figures per part, and the lint warned about any section without one, so filler got drawn to fill sections.
+- **No stated insight.** Nothing asked what a figure should make visible. The results were plots of the formula just written and lone result curves.
+- **A legend ban.** Multi-series figures were hard to read.
+- **No review.** Only the top of the page was ever screenshotted, so most figures were never looked at.
+
+Changes:
+- **`references/figures.md` rewritten.**
+  - Plan the insights first and write a figure card for each, with no quota.
+  - A table of the kinds of visual argument (invariance, mechanism, approach, contrast, correspondence, stages, accumulation, breaking point, the real thing) and a list of what not to draw.
+  - Techniques from 3Blue1Brown, StatQuest, Veritasium and Distill.
+  - Controls named with symbol, meaning and value; presets for the key cases.
+  - Labels or legends for every mark, and guidance on where text goes.
+  - A mandatory review of every figure.
+- **Runtime.** `F.legend`, `F.presets`, `F.put`, `P.axisTitles`, per-side padding, and `L.figure(id, { states })`. A self-test fails if two states draw the same picture. A review mode (`?only=<id>&state=<name>`) shows one figure on its own.
+- **`scripts/figure_review.py`.** Screenshots every figure alone in each state, merges identical states, and writes one sheet per figure plus `review.md` with seven questions.
+- **Lint.** Warns about a figure without a `data-insight`, and about captions longer than 40 words. It no longer counts figures.
+
+Test: two fresh instances each built a one-part HTML lesson with the updated skill and reviewed their own figures. The lessons and figure sheets are in `tests/sessions/round7-figures-gd/` and `round7-figures-mle/`.
+
+| Lesson | Figures | What the review caught |
+|---|---|---|
+| Gradient descent, learning rate, momentum | 6 (4 fixed, 2 rebuilt) | an insight that was false (the momentum path swings *wider* across the valley, not along it), a divergence preset whose first jump left the plot, blue and teal that couldn't be told apart, a legend covering the curve, bars that hid the cancellation |
+| Maximum likelihood | 7 (all fixed or rebuilt) | labels colliding with curves in some states, a legend hiding peaks, presets that only repeated a segmented control, prose figures that disagreed with the simulation, misleading ticks |
+
+What the figures look like now: each one shows a mechanism and links views. In the gradient-descent lesson, the path sits beside the two eigen-direction factors |1 − ηλ| as η moves, and momentum is drawn as a chain of discounted gradient pieces piling up or cancelling. In the MLE lesson, the Poisson likelihood is the observed bars multiplied together, linked to the ℓ(λ) curve, and the "pushes" k/p and (n−k)/(1−p) are drawn so that their gap is the slope of ℓ. Compare these with the round 5 log-likelihood figure, a static curve with three marked points.
+
+The agents' critiques of the guidance and tools were all applied:
+- **Legends.** The legend rule is now "when direct labels would collide", not a count, and the `.key` row is the default when the data moves.
+- **Prediction figures.** The conflict between predicting and opening on the insight is resolved: prediction figures open on the setup.
+- **Presets.** Preset buttons are used only for continuous controls. Their highlight clears on any manual change, and review mode highlights the preset being shown. `F.put` shows exact values on a slider.
+- **Colour.** Rules for when roles outnumber the palette, and which colour pairs must never sit side by side.
+- **Placing text.** Advice on keeping labels clear of curves in every state, fixed spots for changing readouts, and headroom.
+- **Fonts.** Legends are redrawn once the web fonts load. Sheet labels use a font found by `fc-match` that includes Greek letters.
+- **Review runs.** `--only` keeps `review.md` complete, identical states are merged, figures cut off by the window are reported, and `--height` sets a taller window.
+- **Self-test.** The state test now also compares HTML readouts.
+- **Plot axes.** Edge ticks no longer draw stray zero lines.
+
+Remaining limit: no automated check can tell whether a figure builds intuition. That judgment rests on the review step, which `SKILL.md`, `formats.md` and `figures.md` all make mandatory.
