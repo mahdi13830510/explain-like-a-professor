@@ -1,7 +1,10 @@
 /* This lesson's interactive figures. One L.onReady block per figure, plus an L.test that proves the
    interaction really works (run by scripts/check_html.py with ?selftest).
-   Style (references/figures.md): drag the object itself; label things ON the drawing; put live values next to
-   what they measure; animate between discrete states with F.tween; no legends, no side-panel text.
+   Every figure exists for one insight, written in its data-insight attribute (references/figures.md).
+   Drag the object itself; label one or two objects on the drawing and use F.legend for three or more series;
+   put live values next to what they measure; animate between discrete states with F.tween.
+   Name the moments worth seeing with L.figure(id, { states }) (and F.presets for buttons that jump there):
+   the self-test checks they draw different pictures, and scripts/figure_review.py screenshots each one.
    Read colours with L.css("--blue") and redraw in L.onTheme so the figure follows dark mode. */
 L.onReady(() => {
   const { $, n, clamp, fire, seg, label, val, handle, tween, lerp } = F;
@@ -39,6 +42,14 @@ L.onReady(() => {
   });
   draw();
   L.onTheme.push(draw);
+
+  // the moments worth seeing: buttons for the student, states for the review screenshots
+  const setX = (v) => { x0 = v; draw(); };
+  const cases = { "at the bottom": () => { $("w-mode")._pick("sq"); setX(0); },
+                  "climbing": () => { $("w-mode")._pick("sq"); setX(1.4); },
+                  "flat but not a turn": () => { $("w-mode")._pick("cube"); setX(0); } };
+  F.presets("w-cases", cases);
+  L.figure("w-example", { states: cases });
 
   L.test("example figure: slider and toggle change the curve and the slope", () => {
     fire($("w-a"), 1); $("w-mode")._pick("sq"); const s1 = fig._v;
