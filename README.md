@@ -71,7 +71,7 @@ Each one was built with Explain Like a Professor, verified in a headless browser
 
   | Format | What you get |
   |---|---|
-  | 🌐 **Interactive HTML** | a book page with live figures: roughly one interactive figure per idea, dragged and scrubbed directly, labels on the drawing instead of legends, step-by-step derivations, KaTeX math, light and dark themes, works on phones |
+  | 🌐 **Interactive HTML** | a book page with live figures: a figure for every insight that can be seen, drawing the mechanism the way 3Blue1Brown and StatQuest do, dragged and scrubbed directly, with named controls, presets for the key cases, labels and legends, each figure screenshotted and reviewed, step-by-step derivations, KaTeX math, light and dark themes, works on phones |
   | 📄 **PDF** | a typeset textbook chapter: numbered definitions, full derivations, figures, exercises |
   | 🎞️ **Slides** | a complete lecture, one idea per slide, with progressive build-ups |
   | 📓 **Jupyter notebook** | a computational lab: explanations, derivations, runnable experiments |
@@ -176,6 +176,8 @@ Then it shows the plan of everything the topic is built from, and you mark each 
 | [Research map: test-time training](tests/sessions/round5-research-ttt.md) | chat | 39 papers, every one retrieved and checked live |
 | [Custom mode, question me as we go](tests/sessions/round6-custom-socratic.md) | chat, multi-turn | the student marks the plan, gets it wrong once, and the tutor finds the exact misstep |
 | [Custom mode, 20-minute parts](tests/sessions/round6-custom-read.md) | chat, multi-turn | short sittings mean more parts, never thinner ones |
+| [Gradient descent and momentum](tests/sessions/round7-figures-gd/index.html) ([figure sheets](tests/sessions/round7-figures-gd/figure-sheets/review.md)) | HTML | every figure built from one insight, then screenshotted and reviewed; one false insight caught by looking |
+| [Maximum likelihood](tests/sessions/round7-figures-mle/index.html) ([figure sheets](tests/sessions/round7-figures-mle/figure-sheets/review.md)) | HTML | the likelihood drawn as the product of the observed bars, linked to ℓ(λ) |
 
 The chat lessons were written by fresh Claude instances that had only this skill, and were scored against the [rubric](tests/rubric.md) (13 criteria at the time; it now has 24).
 
@@ -189,7 +191,7 @@ explain-like-a-professor/
 │   ├── voice.md                 writing like a good book: no assumed knowledge, examples that show something, machine-writing tells
 │   ├── voice-models.md          how 3Blue1Brown, Veritasium, Feynman and great professor-authors write, distilled
 │   ├── source-material.md       using the student's slides, notes, papers and code without narrating them
-│   ├── figures.md               interactive figures: how many, smooth interaction, labels not legends, captions
+│   ├── figures.md               figures that build intuition: one insight each, mechanisms, controls, legends, review
 │   ├── visuals.md               choosing, generating and verifying plots, animations, diagrams
 │   ├── math-teaching.md         component protocol, equation protocol, worked component chains
 │   ├── philosophy.md            lesson design; what the best explainers do
@@ -205,7 +207,8 @@ explain-like-a-professor/
 │   └── modes.md                 goal × depth: triggers, prefixes, output shapes
 ├── templates/html-lesson/       design system v3 + runtime (book typography, quiet figures, TOC, KaTeX, step-by-step derivations, SVG plotting, handles, tweens, play/step, self-tests)
 ├── scripts/check_html.py        headless-browser verification: JS errors, math, widget self-tests, overflow, screenshots, prose lint
-├── scripts/lint_prose.py        flags references to slides/notes, machine-writing tells, messy numbers, too few figures, legend-style captions
+├── scripts/lint_prose.py        flags references to slides/notes, machine-writing tells, messy numbers, figures without an insight, legend-style captions
+├── scripts/figure_review.py     screenshots every figure alone, in each of its states, for a visual review
 ├── scripts/nice_numbers.py      builds and checks hand-friendly numbers: integer eigenpairs, exact data sets, Bayes counts, the wrong-method test
 ├── examples/                    style-calibration sessions
 ├── showcase/                    finished lessons
