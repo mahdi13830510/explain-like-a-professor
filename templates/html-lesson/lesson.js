@@ -89,24 +89,28 @@
   L.el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag);
     for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
   /** Create a 2-D plot in an <svg> with data coordinates. Returns helpers; call .layer() for redrawable groups. */
-  L.plot = (svg, { xmin, xmax, ymin, ymax, w = 720, h = 420, pad = 36, grid = true, equal = false, axes = true, ticks = "axis" }) => {
-    // axes: draw the x=0 / y=0 lines. ticks: "axis" (labels along the zero lines) | "edge" (bottom/left frame) | "none"
+  L.plot = (svg, { xmin, xmax, ymin, ymax, w = 720, h = 420, pad = 36, grid = true, equal = false, axes, ticks = "axis" }) => {
+    // pad: one number, or [top, right, bottom, left] like CSS (room for long tick labels on one side only).
+    // axes: draw the x=0 / y=0 lines (default: yes, except with ticks: "edge"). ticks: "axis" (labels along the zero lines) | "edge" (bottom/left frame) | "none"
+    if (axes === undefined) axes = ticks !== "edge";
+    const [pT, pR, pB, pL] = Array.isArray(pad) ? pad : [pad, pad, pad, pad];
     svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
-    if (equal) { const sx = (w - 2 * pad) / (xmax - xmin), sy = (h - 2 * pad) / (ymax - ymin);
-      if (sx > sy) { const c = (xmin + xmax) / 2, half = (w - 2 * pad) / sy / 2; xmin = c - half; xmax = c + half; }
-      else { const c = (ymin + ymax) / 2, half = (h - 2 * pad) / sx / 2; ymin = c - half; ymax = c + half; } }
-    const X = (x) => pad + (x - xmin) / (xmax - xmin) * (w - 2 * pad);
-    const Y = (y) => h - pad - (y - ymin) / (ymax - ymin) * (h - 2 * pad);
-    const invX = (px) => xmin + (px - pad) / (w - 2 * pad) * (xmax - xmin);
-    const invY = (py) => ymin + (h - pad - py) / (h - 2 * pad) * (ymax - ymin);
+    const iw = w - pL - pR, ih = h - pT - pB;
+    if (equal) { const sx = iw / (xmax - xmin), sy = ih / (ymax - ymin);
+      if (sx > sy) { const c = (xmin + xmax) / 2, half = iw / sy / 2; xmin = c - half; xmax = c + half; }
+      else { const c = (ymin + ymax) / 2, half = ih / sx / 2; ymin = c - half; ymax = c + half; } }
+    const X = (x) => pL + (x - xmin) / (xmax - xmin) * iw;
+    const Y = (y) => h - pB - (y - ymin) / (ymax - ymin) * ih;
+    const invX = (px) => xmin + (px - pL) / iw * (xmax - xmin);
+    const invY = (py) => ymin + (h - pB - py) / ih * (ymax - ymin);
     const base = L.el("g", {}, svg);
     // ~1 tick per 70 px horizontally, per 45 px vertically
     const step = (a, b, px) => { const r = (b - a) / Math.max(2, px), p = Math.pow(10, Math.floor(Math.log10(r))); const m = r / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; };
     const zeroInY = ymin <= 0 && ymax >= 0, zeroInX = xmin <= 0 && xmax >= 0;
-    const xLabY = zeroInY && ticks === "axis" ? Math.min(h - pad + 16, Y(0) + 16) : h - pad + 16;   // x labels: under the axis, else at the bottom edge
-    const yLabX = zeroInX && ticks === "axis" ? Math.max(pad - 4, X(0) - 6) : pad - 6;               // y labels: left of the axis, else at the left edge
+    const xLabY = zeroInY && ticks === "axis" ? Math.min(h - pB + 16, Y(0) + 16) : h - pB + 16;   // x labels: under the axis, else at the bottom edge
+    const yLabX = zeroInX && ticks === "axis" ? Math.max(pL - 4, X(0) - 6) : pL - 6;               // y labels: left of the axis, else at the left edge
     if (grid) {
-      const sx = step(xmin, xmax, (w - 2 * pad) / 70), sy = step(ymin, ymax, (h - 2 * pad) / 45);
+      const sx = step(xmin, xmax, iw / 70), sy = step(ymin, ymax, ih / 45);
       for (let x = Math.ceil(xmin / sx) * sx; x <= xmax + 1e-9; x += sx) {
         L.el("line", { x1: X(x), x2: X(x), y1: Y(ymin), y2: Y(ymax), class: "svg-grid" }, base);
         if (ticks !== "none" && (Math.abs(x) > 1e-9 || !zeroInX || ticks === "edge")) L.el("text", { x: X(x), y: xLabY, "text-anchor": "middle", class: "svg-tick" }, base).textContent = +x.toFixed(6);
@@ -121,13 +125,18 @@
     // everything drawn in data coordinates is clipped to the plot frame
     const clipId = "clip" + Math.random().toString(36).slice(2, 9);
     const defs = svg.querySelector("defs") || L.el("defs", {}, svg);
-    L.el("rect", { x: pad, y: pad, width: w - 2 * pad, height: h - 2 * pad }, L.el("clipPath", { id: clipId }, defs));
+    L.el("rect", { x: pL, y: pT, width: iw, height: ih }, L.el("clipPath", { id: clipId }, defs));
     const root = L.el("g", { "clip-path": `url(#${clipId})` }, svg);
     // keep labels readable when a wide figure is drawn small (phones): --fs enlarges SVG text up to 1.8x
     const fit = () => { const px = svg.getBoundingClientRect().width; if (px > 0) svg.style.setProperty("--fs", Math.min(1.8, Math.max(1, 0.78 * w / px)).toFixed(3)); };
     fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(svg);
     const P = { svg, root, X, Y, invX, invY, xmin, xmax, ymin, ymax };
     P.layer = () => { const g = L.el("g", {}, root); g.clear = () => { while (g.firstChild) g.removeChild(g.firstChild); }; return g; };
+    /** Axis titles with the quantity and unit: x at the bottom right, under the ticks; y at the top left, above the frame. */
+    P.axisTitles = (xt, yt) => { const g = L.el("g", {}, svg);
+      if (xt) L.el("text", { x: w - pR, y: Math.min(h - 3, h - pB + 32), "text-anchor": "end", class: "svg-axt" }, g).textContent = xt;
+      if (yt) L.el("text", { x: Math.max(4, pL - 6), y: Math.max(12, pT - 10), "text-anchor": "start", class: "svg-axt" }, g).textContent = yt;
+      return g; };
     P.unclipped = () => { const g = L.el("g", {}, svg); g.clear = () => { while (g.firstChild) g.removeChild(g.firstChild); }; return g; };
     /** Path of y = f(x); breaks at non-finite values. */
     P.fn = (f, attrs = {}, parent = root, n = 400) => { let d = "", pen = false;
@@ -154,7 +163,8 @@
     return P;
   };
 
-  /** Bind a range input to a callback; mirrors its value into an <output for=...>. */
+  /** Bind a range input to a callback; mirrors its value into an <output for=...>. Calls cb once immediately, so create
+      every control and state the callback touches before binding it (or guard the callback with a ready flag). */
   L.slider = (input, cb, fmt = (v) => v) => { const out = document.querySelector(`output[for="${input.id}"]`);
     const run = () => { const v = parseFloat(input.value); if (out) out.textContent = fmt(v); cb(v); };
     input.addEventListener("input", run); run(); return run; };
@@ -215,9 +225,9 @@
   F.ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);   // cubic in-out
   F.lerp = (a, b, t) => a + (b - a) * t;
   /** Animate t from 0 to 1 over ms milliseconds, eased; calls step(t) every frame, then done().
-      Jumps straight to t = 1 under prefers-reduced-motion or during self-tests. Returns a cancel function. */
+      Jumps straight to t = 1 under prefers-reduced-motion, during self-tests and in figure review. Returns a cancel function. */
   F.tween = (ms, step, done) => { let raf = 0, t0 = 0, dead = false;
-    if (reduced() || L.testing) { step(1); if (done) done(); return () => {}; }
+    if (reduced() || L.testing || L.review) { step(1); if (done) done(); return () => {}; }
     const tick = (now) => { if (dead) return; if (!t0) t0 = now; const u = Math.min(1, (now - t0) / ms); step(F.ease(u)); if (u < 1) raf = requestAnimationFrame(tick); else if (done) done(); };
     raf = requestAnimationFrame(tick); return () => { dead = true; cancelAnimationFrame(raf); }; };
   /** Play / Step / Reset for an iterative process. opts: { play, step, reset } button ids (any may be omitted),
@@ -235,6 +245,87 @@
   /** blend two [r, g, b] colours: t = 0 gives a, t = 1 gives b; returns an "rgb(...)" string */
   F.mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(",")})`;
 
+
+  /** A legend drawn inside the plot: items = [{ label, color, dash, width, kind: "line" | "dot" | "ring" | "area" }].
+      pos: "tr" | "tl" | "br" | "bl" (a corner inside the plot frame) or { x, y } in SVG units. Pass the redraw layer as parent.
+      Use it when a figure shows three or more series, or encodes a style (dashed = prediction); label one or two objects directly. */
+  F.legend = (P, items, pos = "tr", parent) => {
+    const fs = parseFloat(getComputedStyle(P.svg).getPropertyValue("--fs")) || 1;
+    const g = L.el("g", { class: "svg-legend" }, parent || P.svg), row = 21 * fs, px = 10 * fs, py = 7 * fs, sw = 26 * fs;
+    const box = L.el("rect", { rx: 8, fill: L.css("--surface"), "fill-opacity": 0.94, stroke: L.css("--rule-strong") || L.css("--rule"), "stroke-width": 1 }, g);
+    let wmax = 0;
+    items.forEach((it, i) => {
+      const y = py + row * i + row / 2, c = it.color || L.css("--ink");
+      if (it.kind === "dot") L.el("circle", { cx: px + sw / 2, cy: y, r: 5 * fs, fill: c }, g);
+      else if (it.kind === "ring") L.el("circle", { cx: px + sw / 2, cy: y, r: 5.5 * fs, fill: "none", stroke: c, "stroke-width": it.width || 2.2 }, g);
+      else if (it.kind === "area") L.el("rect", { x: px, y: y - 6 * fs, width: sw, height: 12 * fs, rx: 2, fill: c, "fill-opacity": it.opacity ?? 0.25, stroke: c, "stroke-width": 1.5 }, g);
+      else L.el("line", { x1: px, x2: px + sw, y1: y, y2: y, stroke: c, "stroke-width": it.width || 2.5, "stroke-dasharray": it.dash || "none", "stroke-linecap": it.dash ? "butt" : "round" }, g);
+      const t = L.el("text", { x: px + sw + 8 * fs, y: y + 4.5 * fs, class: "svg-leg" }, g); t.textContent = it.label;
+      const tw = t.getComputedTextLength ? t.getComputedTextLength() : 0;
+      wmax = Math.max(wmax, tw || it.label.length * 7.2 * fs);
+    });
+    const W = 2 * px + sw + 8 * fs + wmax, H = 2 * py + row * items.length, m = 10;
+    box.setAttribute("width", W); box.setAttribute("height", H);
+    const x = typeof pos === "object" ? pos.x : pos[1] === "l" ? P.X(P.xmin) + m : P.X(P.xmax) - m - W;
+    const y = typeof pos === "object" ? pos.y : pos[0] === "t" ? P.Y(P.ymax) + m : P.Y(P.ymin) - m - H;
+    g.setAttribute("transform", `translate(${x.toFixed(1)},${y.toFixed(1)})`);
+    return g; };
+  /** Buttons that jump to the cases worth seeing: F.presets("w-cases", { "too small": () => …, "just right": () => … }).
+      The same object can be passed to L.figure(id, { states }) so the review screenshots show exactly these cases. */
+  F.presets = (id, map) => { const box = F.$(id); if (!box) return;
+    const clear = () => btns.forEach((x) => x.classList.remove("on"));
+    const btns = Object.entries(map).map(([k, fn]) => { const b = Object.assign(document.createElement("button"), { className: "btn ghost", type: "button", textContent: k });
+      b.onclick = () => { clear(); fn(); b.classList.add("on"); }; box.appendChild(b); return b; });
+    // the highlight means "you are looking at this case": drop it as soon as the student changes anything by hand
+    const fig = box.closest("figure");
+    if (fig) { fig.addEventListener("input", clear); const st = fig.querySelector(".fig-stage"); if (st) st.addEventListener("pointerdown", clear); }
+    return box; };
+  /** Show an exact value on a slider without rounding it to the slider's step: sets the thumb and the <output>
+      text, fires nothing. Keep the exact value in your own variable and redraw with it, e.g. a preset for η = 4/9:
+      () => { eta = 4 / 9; F.put($("w-eta"), eta, "4/9"); draw(); }  (F.fire would round 4/9 to the step). */
+  F.put = (input, v, text) => { input.value = String(v); const out = document.querySelector(`output[for="${input.id}"]`); if (out) out.textContent = text ?? String(v); };
+
+
+  /* ---------- figure registry and review mode (scripts/figure_review.py) ----------
+     L.figure(id, { states: { "name": () => setControls() } }) names the moments of a figure worth seeing.
+     ?only=<id>&state=<name> shows that one figure alone, in that state, for a screenshot. */
+  const figReg = {};
+  L.figure = (id, opts = {}) => { figReg[id] = opts.states || {}; };
+  const qp = (k) => { const m = location.search.match(new RegExp("[?&]" + k + "=([^&]+)")); return m ? decodeURIComponent(m[1]) : null; };
+  L.review = qp("only");
+  function figureList() {
+    const list = [...document.querySelectorAll("main figure")].map((f, i) => { if (!f.id) f.id = "fig-" + (i + 1);
+      return { id: f.id, kind: f.classList.contains("fig") ? "interactive" : "static", insight: f.dataset.insight || "", states: Object.keys(figReg[f.id] || {}) }; });
+    let box = document.getElementById("__figs");
+    if (!box) { box = document.createElement("pre"); box.id = "__figs"; box.hidden = true; document.body.appendChild(box); }
+    box.textContent = JSON.stringify(list);
+  }
+  function reviewMode() {
+    if (!L.review) return;
+    const fig = document.getElementById(L.review); if (!fig) { logErr("figure review: no figure #" + L.review); return; }
+    const keep = ["__errors", "__selftest", "__figs"].map((k) => document.getElementById(k)).filter(Boolean);
+    const wrap = document.createElement("div"); wrap.className = "review-wrap"; wrap.appendChild(fig);
+    document.body.replaceChildren(wrap, ...keep); document.documentElement.classList.add("review");
+    const st = qp("state");
+    if (st && st !== "initial") { const fn = (figReg[fig.id] || {})[st]; if (fn) { try { fn(); } catch (e) { logErr(e.stack || e); } } else logErr("figure review: #" + fig.id + " has no state " + st);
+      fig.querySelectorAll(".btnrow .btn").forEach((b) => b.classList.toggle("on", b.textContent === st)); }
+  }
+  /** Each registered state must change what the figure shows; otherwise the control it stands for teaches nothing. */
+  function stateTests(res) {
+    Object.entries(figReg).forEach(([id, states]) => {
+      const fig = document.getElementById(id), names = Object.keys(states);
+      if (!fig) { res.push({ name: `figure #${id}: registered with L.figure but not in the page`, ok: false }); return; }
+      if (names.length < 2) return;
+      const snap = () => [...fig.querySelectorAll("svg, canvas, output, .readouts, .key")].map((e) => (e.tagName === "CANVAS" ? e.toDataURL() : e.tagName === "svg" ? e.innerHTML : e.textContent)).join("|");
+      const seen = new Map(), bad = [];
+      names.forEach((n) => { try { states[n](); } catch (e) { bad.push(`"${n}" threw: ${e.message}`); return; }
+        const s = snap(); if (seen.has(s)) bad.push(`"${n}" draws the same picture as "${seen.get(s)}"`); else seen.set(s, n); });
+      res.push({ name: `figure #${id}: its ${names.length} states draw different pictures`, ok: !bad.length, error: bad.join("; ") || undefined });
+    });
+    const silent = [...document.querySelectorAll("main figure.fig")].filter((f) => !figReg[f.id]).map((f) => "#" + f.id);
+    if (silent.length) res.push({ name: "interactive figures name their states", ok: true, warn: `no L.figure states for ${silent.join(", ")}: figure_review.py can only show the opening state` });
+  }
+
   /* ---------- self-tests: L.test(name, fn) — fn throws or returns false on failure ---------- */
   const tests = [];
   L.testing = /[?&]selftest\b/.test(location.search);
@@ -251,6 +342,7 @@
     const sizes = [...document.querySelectorAll("figure.fig svg text, figure.widget svg text")].map((e) => e.getBoundingClientRect().height).filter((h) => h > 0).sort((a, b) => a - b);
     const med = sizes.length ? sizes[Math.floor(sizes.length / 2)] : 99;
     res.push({ name: `figure text readable at ${innerWidth}px`, ok: true, warn: med < 9 ? `median SVG label height ${med.toFixed(1)}px: consider a narrow layout or larger labels` : undefined });
+    stateTests(res);
     res.push({ name: "math rendered", ok: !document.querySelector(".katex-error") && (!!document.querySelector(".katex") || !/\$/.test(document.querySelector("main")?.textContent || "")) });
     const box = document.getElementById("__selftest"); if (box) box.textContent = JSON.stringify(res);
   }
@@ -261,6 +353,9 @@
     try { renderMath(); } catch (e) { logErr(e); }
     buildToc(); progress(); stepwise();
     (L.ready || []).forEach((f) => { try { f(); } catch (e) { logErr(e.stack || e); } });
+    figureList(); reviewMode();
+    // legends and labels measured before the web fonts arrived would be too narrow: redraw every figure once they load
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => L.onTheme.forEach((f) => { try { f(); } catch (e) { logErr(e.stack || e); } }));
     setTimeout(runTests, 50);
   });
   /** Register widget setup code to run after the page and math are ready. */
