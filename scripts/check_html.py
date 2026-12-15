@@ -5,9 +5,9 @@ Usage:  python3 check_html.py path/to/lesson/index.html [--shots OUTDIR]
 
 Checks: local assets referenced by the page exist; the page loads without JavaScript errors;
 KaTeX rendered with no errors; every widget self-test (L.test) passes; no horizontal overflow
-at desktop (1280px) and narrow (390px) widths; then lints the prose and figures (lint_prose.py: references to
-slides/notes in the body text fail; machine-writing tells, too few figures and legend-style captions warn).
-Saves screenshots for visual review.
+at desktop (1280px) and narrow widths (390px requested; headless Chromium may clamp it to ~500px, and the self-test reports the real width); then lints the prose and figures (lint_prose.py: references to
+slides/notes in the body text fail; machine-writing tells, figures without a data-insight and legend-style captions warn); each figure's registered
+states must draw different pictures. Saves page screenshots; run figure_review.py to look at each figure on its own.
 Exit code 0 = all checks passed. Needs only a Chromium/Chrome binary.
 """
 import glob, html, json, os, re, shutil, subprocess, sys, tempfile
@@ -87,6 +87,7 @@ def main():
     import lint_prose
     ok &= lint_prose.lint(page)
     print("\nALL CHECKS PASSED" if ok else "\nSOME CHECKS FAILED")
+    print(f"next  python3 {Path(__file__).resolve().parent / 'figure_review.py'} {page}   (then Read every figure sheet)")
     sys.exit(0 if ok else 1)
 
 if __name__ == "__main__":
