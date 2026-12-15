@@ -1,8 +1,8 @@
 # Visuals: Making the Idea Visible
 
-(For interactive HTML figures, `figures.md` is the main standard: how many figures, interaction, labels, captions. This file covers choosing and rendering plots, animations and diagrams with real tools.)
+(`figures.md` is the main standard for every figure in every format: plan one insight per figure, draw the mechanism, controls, labels and legends, and review each figure by looking at it. This file covers choosing and rendering plots, animations and diagrams with real tools.)
 
-A good visual shows something the text can't: motion, shape, the relationship between many numbers at once. Choose the visual from the concept, generate it for real when the tools exist, check it, and refer to it precisely in the prose ("in the second panel, notice the blue arrow never leaves its line").
+A good visual shows something the text can't: motion, shape, the relationship between many numbers at once. Start from the insight the picture must make visible (`figures.md` §1), choose the visual from it, generate it for real when the tools exist, look at it, and refer to it precisely in the prose ("in the second panel, notice the blue arrow never leaves its line"). A static figure follows the same rules as an interactive one: it draws the mechanism, not only a result curve; staged small multiples stand in for motion.
 
 ## Choosing the visual
 
@@ -37,7 +37,7 @@ command -v manim manimgl dot mmdc; python3 -c "import matplotlib, numpy; print('
 
 1. Write the script, with the data and parameters taken from the lesson's actual example (the same matrix, the same numbers).
 2. Run it.
-3. **Look at the output** (Read the PNG; for Manim, render a still with `-s` or check a frame) and fix anything misleading: labels, scales, overlapping text, colours that don't distinguish.
+3. **Look at the output** (Read the PNG; for Manim, render a still with `-s` or check a frame) and answer the review questions in `figures.md` §9: does the picture alone carry the insight, does it show the mechanism, can every mark be named, is anything overlapping or clipped? Rebuild it or delete it if not.
 4. In the lesson, say what to look at and what it shows.
 
 If you cannot render, write: "Here's a Manim scene for this. I haven't rendered it here (Manim isn't installed); run `manim -pql scene.py ProjectionScene`." Never describe a visual as if it was shown when it wasn't.
@@ -46,7 +46,7 @@ If you cannot render, write: "Here's a Manim scene for this. I haven't rendered 
 
 - One idea per figure; several panels only for before/after or method comparisons.
 - Label axes with quantities *and units*; title states what the figure shows, not its type.
-- **Label curves and objects directly** (`ax.annotate` / `ax.text` at the end of each line, in its colour) instead of a legend box. A reader shouldn't have to match colours against a key.
+- **Label one or two curves directly** (`ax.annotate` / `ax.text` at the end of each line, in its colour). **Three or more series, or line styles that carry meaning, get a legend** (`ax.legend(frameon=False)` in empty space, or `fig.legend` above the panels) whose entries match the drawing exactly. Every mark must be nameable.
 - Consistent colour roles across a lesson (e.g., original vector = blue, projection = orange, residual = green). Introduce them by using them in the prose.
 - **Captions are one or two sentences** saying what to notice, never a list of what each colour or line style is. See `figures.md` for the full standard, which applies to static figures too.
 - Use colour-blind-safe palettes (matplotlib `tab10`, viridis); don't encode meaning by red/green alone.
@@ -66,7 +66,7 @@ res = b - proj                         # the component orthogonal to a
 fig, ax = plt.subplots(figsize=(5, 5))
 for v, c, lab, at, off in [(a, '#0072B2', 'a', a, (6, 4)), (b, '#555555', 'b', b, (6, 4)), (proj, '#D55E00', 'projection', proj / 2, (2, -16))]:
     ax.quiver(0, 0, *v, angles='xy', scale_units='xy', scale=1, color=c)
-    ax.annotate(lab, at, xytext=off, textcoords='offset points', color=c, fontweight='bold')   # label beside the arrow, no legend
+    ax.annotate(lab, at, xytext=off, textcoords='offset points', color=c, fontweight='bold')   # two or three objects: label beside each arrow
 ax.quiver(*proj, *res, angles='xy', scale_units='xy', scale=1, color='#009E73')
 ax.annotate('residual', proj + res / 2, xytext=(6, 0), textcoords='offset points', color='#009E73', fontweight='bold')
 ax.set_xlim(-0.5, 3.5); ax.set_ylim(-0.5, 3.5); ax.set_aspect('equal'); ax.grid(alpha=.25)
