@@ -48,7 +48,7 @@ lessons/<topic-slug>/
 Keep it **self-contained** with relative paths. Only KaTeX and fonts come from a CDN; they're pinned, and the lesson degrades gracefully without fonts. For offline use, vendor KaTeX into `assets/` (download `katex@0.16.11` dist and repoint the three tags).
 
 **Teaching structure.** The page contains the *whole* lesson. One `<h2>` per major idea, prose that carries the reasoning, and figures wherever an idea can be seen. The other blocks are accents to use when they help, not a skeleton to fill in every section:
-- `<figure class="fig">`: an interactive figure (see below), **about one per idea, 8–15 per lesson part**;
+- `<figure class="fig">`: an interactive figure (see below), **one for every insight that can be seen** (`figures.md` §1: plan the insights first; the count follows from them, never a quota);
 - `<figure class="static">`: a diagram that doesn't move;
 - `.derivation[data-stepwise]`: one transformation per row with its reason, revealed step by step;
 - `.eq` with a `.gloss`: a key equation and one line reading it aloud;
@@ -64,27 +64,32 @@ A beautiful page with shallow text is a failure. So is a page where every sectio
 **Figure anatomy** (full standard: `figures.md`):
 
 ```html
-<figure class="fig" id="w-proj">
+<figure class="fig" id="w-proj" data-insight="The residual is perpendicular to a, wherever b is.">   <!-- the one sentence the picture must make visible -->
   <div class="fig-stage sq"><svg role="img" aria-label="…"></svg></div>   <!-- the drawing; .sq for square pictures -->
   <div class="fig-bar">                                                     <!-- optional: controls in one row -->
-    <label class="ctl">learning rate <input type="range" id="w-lr" …><output for="w-lr"></output></label>
+    <label class="ctl"><span class="sym">η</span> learning rate <input type="range" id="w-lr" …><output for="w-lr"></output></label>
     <div class="seg" id="w-mode"><button data-v="a" class="on">SGD</button><button data-v="b">Momentum</button></div>
     <span class="btnrow"><button class="btn" id="w-play">Play</button><button class="btn ghost" id="w-step">Step</button></span>
+    <span class="btnrow" id="w-cases"></span>                                <!-- F.presets: the cases worth seeing -->
+    <span class="key"><span><i style="--c:var(--blue)"></i>plain SGD</span><span><i class="dash" style="--c:var(--amber)"></i>momentum</span></span>   <!-- HTML legend for canvas/3-D; SVG figures use F.legend -->
     <span class="readouts"><span class="blue">loss <b id="w-loss">–</b></span></span>   <!-- only for values with no place in the drawing -->
   </div>
   <figcaption>One or two sentences: what to do, what to notice. Never a description of the legend.</figcaption>
 </figure>
 ```
 
-- Label objects **on the drawing** (`F.label`, `F.endLabel`) and put live values **next to what they measure** (`F.val`). No legends, no side panel, no figure title or kicker, no "try this" list, no stat tiles with explanatory sentences.
-- Introduce colours in the prose by using them (`<span class="c-blue">vector a</span>`) and keep one role per colour across the lesson. There is no separate colour-key row.
+- `data-insight` is required: the one sentence about the subject that the picture makes visible. No insight, no figure.
+- Label one or two objects **on the drawing** (`F.label`, `F.endLabel`); three or more series, or styles that carry meaning, get a legend (`F.legend` inside the plot, or `.key` in the bar). Live values sit **next to what they measure** (`F.val`). No side panel, no figure title or kicker, no "try this" list, no stat tiles with explanatory sentences.
+- Controls name the symbol, the meaning and the value; presets (`F.presets`) jump to the cases worth seeing, and the same object goes to `L.figure(id, { states })` for the self-test and the review screenshots.
+- Introduce colours in the prose by using them (`<span class="c-blue">vector a</span>`) and keep one role per colour across the lesson.
 - `.fig-row` puts two linked views side by side (they stack on phones).
 - Static diagrams use `<figure class="static"><div class="fig-stage"><svg>…</svg></div>` with `.dg-box`, `.dg-t`, `.dg-s`, `.dg-h`.
 - Also available: `.tablewrap` around a `<table>` (`td.n` for numbers), `.roadmap` for the lesson map.
 
 **Figure helpers `F.*`** (in `lesson.js`, on top of `L.*`):
-- drawing: `F.path` / `F.poly` (polylines in data coordinates), `F.ball(P, norm, cx, cy, e, attrs)` (circle, square or diamond), `F.label` (haloed text), `F.endLabel(P, pts, text, color)` (label at the end of a curve, instead of a legend), `F.val` (a live number beside what it measures), `F.hex` / `F.mix` (blend theme colours);
-- interaction: `F.handle(P, color, onMove, name)` (draggable ring, also moves with arrow keys), `F.hover(P, cb)` (pointer position in data coordinates), `F.seg(id, cb)` (segmented control), `L.slider(input, cb, fmt)`;
+- drawing: `F.path` / `F.poly` (polylines in data coordinates), `F.ball(P, norm, cx, cy, e, attrs)` (circle, square or diamond), `F.label` (haloed text), `F.endLabel(P, pts, text, color)` (label at the end of a curve), `F.legend(P, items, pos, parent)` (a legend inside the plot; items `{ label, color, dash, kind }`), `F.val` (a live number beside what it measures), `F.hex` / `F.mix` (blend theme colours);
+- interaction: `F.handle(P, color, onMove, name)` (draggable ring, also moves with arrow keys), `F.hover(P, cb)` (pointer position in data coordinates), `F.seg(id, cb)` (segmented control), `F.presets(id, { name: fn })` (buttons for the cases worth seeing), `L.slider(input, cb, fmt)`;
+- review: `L.figure(id, { states: { name: fn } })` names the moments worth seeing; the self-test checks each draws a different picture, and `figure_review.py` screenshots each;
 - motion: `F.tween(ms, step, done)` (eased animation from t = 0 to 1; instant under reduced motion and in self-tests), `F.player({play, step, reset}, next, restart, rate)` (Play/Pause/Step/Reset for iterative processes), `F.ease`, `F.lerp`;
 - utilities: `F.$`, `F.set(id, html)`, `F.n(v, d)` (fixed decimals, true minus sign), `F.clamp`, `F.sgn`, `F.rng(seed)` (deterministic random numbers), `F.fire(input, v)` (drive a slider in a self-test).
 
@@ -92,11 +97,13 @@ A beautiful page with shallow text is a failure. So is a page where every sectio
 
 **Interactivity that teaches.** Every figure lets the learner change a cause and watch the effect, and the effect is the idea. Prefer dragging the object itself to sliders for its coordinates; animate between discrete states; give processes Play/Step. `figures.md` has the patterns by topic.
 
-**Plot helper options.** `L.plot(svg, {xmin, xmax, ymin, ymax, w, h, equal, grid, axes, ticks})`:
+**Plot helper options.** `L.plot(svg, {xmin, xmax, ymin, ymax, w, h, pad, equal, grid, axes, ticks})`:
+- `pad` is one number or `[top, right, bottom, left]`;
 - `equal: true` gives true aspect ratio for geometry;
 - `axes: false` hides the zero lines, for scale drawings;
-- `ticks: "edge"` puts tick labels on the frame instead of the zero lines, useful when curves cross the axis;
-- `ticks: "none"` removes tick labels.
+- `ticks: "edge"` puts tick labels on the frame instead of the zero lines, useful when curves cross the axis (the zero lines are then off unless you pass `axes: true`);
+- `ticks: "none"` removes tick labels;
+- `P.axisTitles(xTitle, yTitle)` names the axes with quantity and unit.
 
 Everything drawn with `P.fn/line/dot/text/arrow` or inside `P.layer()` is clipped to the frame; use `P.unclipped()` for labels outside it. Tick labels have a halo, so grid lines never cut through them. An explicit `fill` attribute on text overrides the theme colour.
 
@@ -133,9 +140,16 @@ The checker loads the page in headless Chromium at desktop and narrow widths and
 - KaTeX errors and how many expressions rendered;
 - every widget self-test (each widget registers `L.test(...)`, which drives its own control and asserts that the figure changed);
 - horizontal overflow;
-- the prose and figures (`lint_prose.py`): references to the source material in the body text fail; machine-writing tells, sections without figures, legend-style or overlong captions and text-heavy figures are reported as warnings to fix.
+- whether each registered figure state draws a different picture;
+- the prose and figures (`lint_prose.py`): references to the source material in the body text fail; machine-writing tells, figures without a `data-insight`, legend-style or overlong captions and text-heavy figures are reported as warnings to fix.
 
-It also saves screenshots. Look at them (Read the PNG) for overlapping labels, unreadable colours and broken layout. If no browser is available, say the lesson is untested in a browser.
+It also saves page screenshots. Then **review every figure on its own**:
+
+```
+python3 <skill>/scripts/figure_review.py lessons/<slug>/index.html
+```
+
+It screenshots each figure alone in each registered state and writes one sheet per figure plus `review.md`. Read every sheet and answer the questions in `figures.md` §9; rebuild or delete each figure that fails. If no browser is available, say the lesson is untested in a browser.
 
 **Deliver** the folder path and how to open it (`xdg-open`/`open` `index.html`). If an Artifact/publishing tool is available, offer to publish it; if the user hosts on GitHub Pages, the folder works as-is.
 
@@ -202,7 +216,7 @@ Verify it with the same checker.
 - [ ] Every interactive component was exercised (self-tests) and every animation plays.
 - [ ] Layout checked at desktop and narrow widths, or rendered pages viewed.
 - [ ] The teaching is complete: problem, components, derivations, examples, limits, connections.
-- [ ] Figures: about one per idea; labels on the drawing, not legends; captions of one or two sentences.
+- [ ] Figures: one per insight that can be seen, each with a `data-insight`; mechanism, not only results; every mark labelled or in a legend; named controls and presets; every figure reviewed with `figure_review.py` (or each PNG read), weak ones rebuilt or deleted.
 - [ ] The prose never narrates the student's material (slides, pages, notes, code lines), and `lint_prose.py` reports no FAIL.
 - [ ] You looked at the output yourself (screenshots or page renders) before saying it's done.
 - [ ] Delivered with the path, how to open it, and anything not rendered stated plainly.
