@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maximum likelihood estimation · Explain Like a Professor</title>
+<meta name="description" content="Where maximum likelihood estimation comes from, why it uses logs, and how to derive the estimators for the Bernoulli, Poisson and Normal models.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,650;1,8..60,400&family=Inter:wght@400;500;600;650&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="styles.css">
+<script defer src="lesson.js"></script>
+<script defer src="widgets.js"></script>
+</head>
+<body>
+<div id="progress"></div>
+<div class="topbar">
+  <span class="course">Statistics for programmers</span><span class="spacer"></span>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle dark mode">Theme</button>
+</div>
+
+<div class="layout">
+  <nav class="toc" aria-label="Contents"><div class="toc-title">Contents</div><ol></ol></nav>
+
+  <main>
+    <header class="hero">
+      <div class="kicker">Statistics · Estimation</div>
+      <h1>Maximum likelihood estimation</h1>
+      <p class="lede">You have data and a model with a knob on it. Which setting of the knob should you believe? Maximum likelihood answers with one rule that works for every model, from a coin to a neural network.</p>
+    </header>
+
+    <p class="roadmap">This lesson assumes you know the Bernoulli, Poisson and Normal distributions and how to take a derivative. It builds the likelihood from scratch, shows why everyone works with its logarithm, derives the estimators for all three distributions, and ends with where the method misleads you. How to put error bars on an estimate (Fisher information) and how to add prior beliefs (MAP and Bayesian estimation) are the natural next steps; they are previewed at the end, not taught here.</p>
+
+    <h2><span class="num">1</span>The problem: a flaky test</h2>
+    <p>Your CI pipeline has a test that sometimes fails for no reason you can find. You run it five times on the same commit and record what happened, writing F for a failure and P for a pass:</p>
+    <div class="eq">$$\text{F}\quad \text{P}\quad \text{P}\quad \text{F}\quad \text{P}$$
+      <p class="gloss">Five runs (illustrative data), two failures.</p></div>
+    <p>You want one number: the probability $p$ that a single run of this test fails. Everybody's first answer is $2/5$, and it is the right answer. But ask yourself <em>why</em> it is right, and you will find you can't say. "Because two out of five failed" is a description of the data, not a reason to believe anything about $p$.</p>
+    <p>That matters because the next problem won't be so kind. Suppose instead you count requests hitting a server each minute and want the rate of a Poisson model. Or you measure response times and want both the centre and the spread of a Normal model. Or you have ten million images and a neural network with a hundred million weights. There is no "obvious fraction" for any of these. What we need is a <em>rule</em>: something that takes any model with adjustable parameters, plus the data you actually saw, and returns a parameter value. And we'd like that rule to give back $2/5$ for the flaky test, because a rule that disagrees with the obvious answer in the obvious case is a bad rule.</p>
+    <p>Here is the idea we'll build the rule on. A guess for $p$ is a claim about how the world produces data. Some guesses make the data you saw look ordinary; others make it look like a freak accident. It is reasonable to prefer the guesses under which what actually happened was not a fluke.</p>
+
+    <h2><span class="num">2</span>Scoring a guess: the probability of what happened</h2>
+    <p>To turn "not a fluke" into a number, we need a model. Here it is, stated as an assumption so we can come back and question it later: <em>each run fails with the same probability $p$, independently of every other run.</em> A single run is then a Bernoulli random variable, $X_i = 1$ for a failure and $X_i = 0$ for a pass, with $P(X_i = 1) = p$ and $P(X_i = 0) = 1 - p$.</p>
+    <p>Now pick a guess, say $p = 1/5$, and ask how probable the exact sequence F P P F P is under it. Because the runs are independent, the probability of all five outcomes together is the product of their individual probabilities. Each F contributes a factor $p$ and each P a factor $1 - p$:</p>
+    <div class="eq">$$P(\text{F P P F P} \mid p) = p\,(1-p)\,(1-p)\,p\,(1-p) = p^2 (1-p)^3.$$
+      <p class="gloss">Two failures contribute $p$ twice, three passes contribute $1-p$ three times; the order of the runs doesn't matter, only the counts.</p></div>
+    <p>Let's score four guesses by hand. With $p = 1/5$ the score is $(1/5)^2 (4/5)^3 = \frac{1}{25}\cdot\frac{64}{125} = \frac{64}{3125}$. Doing the same for the other three:</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>guess $p$</th><th class="n">$p^2$</th><th class="n">$(1-p)^3$</th><th class="n">$p^2(1-p)^3$</th><th>what it means</th></tr></thead>
+      <tbody>
+        <tr><td>$1/5$</td><td class="n">$1/25$</td><td class="n">$64/125$</td><td class="n">$64/3125$</td><td>passes are likely, but two failures are hard to explain</td></tr>
+        <tr><td>$2/5$</td><td class="n">$4/25$</td><td class="n">$27/125$</td><td class="n">$108/3125$</td><td>the highest score of the four</td></tr>
+        <tr><td>$3/5$</td><td class="n">$9/25$</td><td class="n">$8/125$</td><td class="n">$72/3125$</td><td>failures are explained, three passes are not</td></tr>
+        <tr><td>$4/5$</td><td class="n">$16/25$</td><td class="n">$1/125$</td><td class="n">$16/3125$</td><td>three passes in five is nearly a miracle</td></tr>
+      </tbody></table></div>
+    <p>Look at what the guess $p = 4/5$ is doing. It makes each failure very probable (a factor $4/5$ for each F), but it has to pay $1/5$ for every pass, and there are three of them. The two kinds of factor pull against each other. Raising $p$ makes the F factors larger and the P factors smaller, so somewhere in between, the product is as large as it can be.</p>
+    <p>Before you touch the figure: the table only tried four values. Is the best $p$ exactly $2/5$, or could something like $0.38$ or $0.45$ score a little higher?</p>
+
+    <figure class="fig" id="w-product" data-insight="The likelihood of p is the product of the probabilities p gives to the runs that actually happened, and this product is largest at p = 2/5, the observed failure fraction.">
+      <div class="fig-row">
+        <div class="fig-stage"><svg role="img" aria-label="Five bars, one per run, each as tall as the probability the guess p gives to that run's outcome"></svg></div>
+        <div class="fig-stage"><svg role="img" aria-label="The product of the five bar heights plotted against p, with a draggable point"></svg></div>
+      </div>
+      <div class="fig-bar">
+        <label class="ctl"><span class="sym">p</span> failure probability <input type="range" id="w-product-p" min="0.02" max="0.98" step="0.01" value="0.7"><output for="w-product-p"></output></label>
+        <span class="btnrow" id="w-product-cases" aria-label="Cases worth seeing"></span>
+      </div>
+      <figcaption>Drag $p$ (or the point on the right). Each bar on the left is one run's factor; their product is the height of the point on the right, which tops out where the failure bars and the pass bars are in balance.</figcaption>
+    </figure>
+
+    <p>The curve on the right peaks at $0.4$ and nowhere else, and you can see why from the bars. Push $p$ above $0.4$ and the two red bars grow, but the three teal bars shrink, and there are more teal bars than red, so the product loses more than it gains. Push $p$ below $0.4$ and the trade runs the other way. We'll prove the peak is exactly at $2/5$ in section 6.</p>
+    <p>This score has a name. Read as a function of the guess, with the data held fixed, it is called the <b>likelihood</b>.</p>
+    <div class="block def"><span class="label">Definition</span><p>Let $x_1, \dots, x_n$ be the observed data and $f(x \mid \theta)$ the model's probability (or density) of a single observation when the parameter is $\theta$. If the observations are modelled as independent, the <em>likelihood</em> of $\theta$ is
+      $$L(\theta) = \prod_{i=1}^{n} f(x_i \mid \theta).$$
+      The data are fixed numbers; $\theta$ is the variable. For the flaky test, $\theta = p$, $f(1 \mid p) = p$, $f(0 \mid p) = 1-p$, and $L(p) = p^2(1-p)^3$.</p></div>
+    <p>Each symbol is doing a specific job. The product $\prod$ is there because of the independence assumption: independent events multiply. The $x_i$ are the numbers you wrote down, so they don't change while we search. The only thing that moves is $\theta$, and $L$ tells us how well each $\theta$ predicted the data in hand.</p>
+
+    <h2><span class="num">3</span>A likelihood is not a probability of $p$</h2>
+    <p>The peak of the curve is $L(2/5) = 108/3125 \approx 0.035$. It is very tempting to read that as "there is a 3.5% chance that $p = 0.4$". That reading is wrong, and seeing exactly why it's wrong is the best way to understand what the likelihood is.</p>
+    <p>To see it, step back from our one sequence. Five runs can produce any number of failures $k$ from 0 to 5, and the probability of seeing $k$ failures (in any order) is the binomial probability $\binom{5}{k} p^k (1-p)^{5-k}$. That is a function of two things, $k$ and $p$. Lay it out as a table, with one row per $k$ and one column per $p$, and you can read it in two directions.</p>
+
+    <figure class="fig" id="w-slice" data-insight="The same table P(k failures | p) read down a column (p fixed) is a probability distribution over outcomes that sums to 1, while read along a row (data fixed) it is a likelihood over p whose area is 1/6, not 1.">
+      <div class="fig-row">
+        <div class="fig-stage"><svg role="img" aria-label="A grid of binomial probabilities, rows for 0 to 5 failures, columns for p from 0 to 1, with one row or column highlighted"></svg></div>
+        <div class="fig-stage"><svg role="img" aria-label="The highlighted slice plotted on its own, with its total"></svg></div>
+      </div>
+      <div class="fig-bar">
+        <div class="seg" id="w-slice-mode" role="group" aria-label="Which way to read the table"><button data-v="col" class="on">fix p, vary the data</button><button data-v="row">fix the data, vary p</button></div>
+        <label class="ctl"><span class="sym">p</span> failure probability <input type="range" id="w-slice-p" min="0.05" max="0.95" step="0.05" value="0.4"><output for="w-slice-p"></output></label>
+        <label class="ctl"><span class="sym">k</span> failures seen <input type="range" id="w-slice-k" min="0" max="5" step="1" value="2"><output for="w-slice-k"></output></label>
+        <span class="btnrow" id="w-slice-cases" aria-label="Cases worth seeing"></span>
+        <span class="key"><span><i class="area" style="--c:var(--blue)"></i>darker cell: more probable</span></span>
+      </div>
+      <figcaption>Switch between the two ways of reading the grid. A column always adds up to exactly 1; a row never does, whichever $k$ you pick.</figcaption>
+    </figure>
+
+    <p>A column holds $p$ fixed and lists the probabilities of all the outcomes that could happen. One of them must happen, so the column adds up to 1. That is a probability distribution, over data.</p>
+    <p>A row holds the data fixed and lets $p$ vary. Nothing forces this to add up to anything. In fact for five runs the area under every row is exactly $1/6$ (one over the number of possible counts), whatever $k$ is. A curve with total area $1/6$ cannot be a probability distribution over $p$. The likelihood ranks values of $p$; it does not tell you how probable they are.</p>
+    <div class="block warn"><span class="label">A common mistake</span><p>"$L(0.4) = 0.035$, so $p = 0.4$ has a 3.5% chance." No: $0.035$ is the probability of the <em>data</em> if $p$ were $0.4$. Turning it into a probability <em>of</em> $p$ needs Bayes' rule and a prior belief about $p$, which the likelihood alone doesn't contain. What the likelihood does support is comparison: $L(0.4)/L(0.8) = 108/16 = 6.75$ says the data were 6.75 times more probable under $p = 0.4$ than under $p = 0.8$.</p></div>
+    <p>You may have noticed that the binomial coefficient $\binom{5}{2} = 10$ appeared here and not in section 2. That's because section 2 scored one particular order, F P P F P, while the grid scores "two failures in any order". The factor 10 doesn't depend on $p$, so it stretches the curve vertically and leaves its peak exactly where it was. Constant factors never move the maximum, which is why we are free to drop them.</p>
+
+    <div class="check"><p>Your colleague ran the same test 5 times and saw 2 failures in a different order, P F F P P. Does their likelihood curve differ from yours? Does their best $p$?</p>
+      <details><summary>Show answer</summary><p>Neither. Their likelihood is $(1-p)\,p\,p\,(1-p)\,(1-p)$, which multiplies the same five factors in a different order, so it is again $p^2(1-p)^3$. Under the independence model only the counts matter. That is a real claim about the world, and it's false for a test that fails in streaks (a shared cache that is warm or cold); we come back to that in section 10.</p></details></div>
+
+    <h2><span class="num">4</span>The rule: pick the peak</h2>
+    <p>We can now state the rule we were looking for.</p>
+    <div class="block def"><span class="label">Definition</span><p>The <em>maximum likelihood estimate</em> of $\theta$ is the value that maximises the likelihood of the observed data:
+      $$\hat\theta = \arg\max_{\theta} \; L(\theta).$$
+      The hat marks an estimate computed from data, as opposed to the true, unknown $\theta$.</p></div>
+    <p>Be clear about the status of this. It is a definition of an estimator, a choice, not a theorem. Nothing so far proves that the peak is close to the true $p$. The case for it is that the rule works for any model, that it gives the obvious answer in obvious cases (we are about to check it does), and, in a later lesson, that it can be proved to home in on the true value as data grows when the model is right. Section 9 shows that last property happening, without proof.</p>
+    <p>To use the rule, we need to find the peak of $L$. For one parameter you could just evaluate $L$ on a fine grid. For a hundred million parameters you can't, and even for one parameter the product causes trouble on a computer. That trouble is what the next section is about.</p>
+
+    <h2><span class="num">5</span>Why everyone takes the log</h2>
+    <p>Suppose you're more patient and run the flaky test 2,000 times, seeing 800 failures, the same 40% rate. The likelihood at the peak is $0.4^{800}\,0.6^{1200}$. Every factor is less than 1, so the product shrinks exponentially with $n$. Its value is about $10^{-585}$. The smallest positive number a 64-bit float can hold is about $5 \times 10^{-324}$, so your program computes the likelihood as exactly 0, for every $p$. Your curve is flat, and its peak is gone.</p>
+    <p>The fix is to maximise $\log L$ instead of $L$. Two facts make this legal and useful.</p>
+    <p>First, the log doesn't move the peak. $\log$ is strictly increasing: if $L(a) &gt; L(b)$ then $\log L(a) &gt; \log L(b)$. So whichever $\theta$ beats every other in $L$ also beats every other in $\log L$, and the argmax is the same. The heights change; the order of the heights doesn't.</p>
+    <p>Second, the log turns the product into a sum, because $\log(ab) = \log a + \log b$:</p>
+    <div class="eq">$$\ell(\theta) = \log L(\theta) = \sum_{i=1}^{n} \log f(x_i \mid \theta).$$
+      <p class="gloss">The log-likelihood $\ell$: each observation adds its own term, so 2,000 runs give a sum of 2,000 moderate negative numbers instead of a product of 2,000 fractions.</p></div>
+    <p>For the 2,000 runs at the peak, that sum is $800 \ln 0.4 + 1200 \ln 0.6 \approx -1346$, a perfectly ordinary float. Sums are also far easier to differentiate than products, which we'll use in a moment. We use the natural log throughout; any base would give the same argmax.</p>
+
+    <figure class="fig" id="w-log" data-insight="Taking the log changes the height of the likelihood but never where its peak is, and it turns a product that collapses toward 0 as n grows into a sum that keeps a clear peak.">
+      <div class="fig-row">
+        <div class="fig-stage"><svg role="img" aria-label="The likelihood L(p) on a fixed vertical scale"></svg></div>
+        <div class="fig-stage"><svg role="img" aria-label="The log-likelihood of the same data"></svg></div>
+      </div>
+      <div class="fig-bar">
+        <div class="seg" id="w-log-n" role="group" aria-label="Number of runs"><button data-v="5" class="on">n = 5</button><button data-v="20">n = 20</button><button data-v="100">n = 100</button><button data-v="2000">n = 2000</button></div>
+              </div>
+      <figcaption>Increase the number of runs, always with 40% failures. The likelihood on the left sinks into the axis, while the log-likelihood on the right keeps its peak at the same $p$.</figcaption>
+    </figure>
+
+    <p>So from here on we maximise $\ell(\theta)$. In machine learning you'll more often see the same thing written as <em>minimising</em> $-\ell(\theta)$, the negative log-likelihood, because optimisers are written to minimise. It is the same problem with the sign flipped.</p>
+
+    <h2><span class="num">6</span>Finding the peak with a derivative</h2>
+    <p>Let's do the flaky test properly, with $k$ failures in $n$ runs, so that the answer covers every dataset and not just ours. The likelihood is $L(p) = p^k (1-p)^{n-k}$, and taking logs:</p>
+    <div class="eq">$$\ell(p) = k \ln p + (n-k) \ln(1-p).$$
+      <p class="gloss">Each failure adds $\ln p$, each pass adds $\ln(1-p)$; both are negative, and both are added up.</p></div>
+    <p>At an interior peak of a smooth function, the slope is zero. So we differentiate and set the derivative to zero. Each line below is one move.</p>
+    <div class="derivation" data-stepwise>
+      <div class="step"><div>$$\ell'(p) = \frac{d}{dp}\big[k \ln p\big] + \frac{d}{dp}\big[(n-k)\ln(1-p)\big]$$</div><div class="why">the derivative of a sum is the sum of derivatives</div></div>
+      <div class="step"><div>$$= \frac{k}{p} + (n-k)\cdot\frac{1}{1-p}\cdot(-1)$$</div><div class="why">$(\ln u)' = u'/u$; for $u = 1-p$ the chain rule brings out $u' = -1$</div></div>
+      <div class="step"><div>$$= \frac{k}{p} - \frac{n-k}{1-p}$$</div><div class="why">tidy the sign</div></div>
+      <div class="step"><div>$$\frac{k}{p} = \frac{n-k}{1-p}$$</div><div class="why">set $\ell'(p) = 0$ at the peak</div></div>
+      <div class="step"><div>$$k(1-p) = (n-k)\,p$$</div><div class="why">multiply both sides by $p(1-p)$, which is positive for $0 &lt; p &lt; 1$</div></div>
+      <div class="step"><div>$$k - kp = np - kp$$</div><div class="why">expand both sides</div></div>
+      <div class="step"><div>$$\hat p = \frac{k}{n}$$</div><div class="why">the $-kp$ terms cancel; divide by $n$</div></div>
+    </div>
+    <p>For our five runs, $\hat p = 2/5$. The obvious answer has come out of the rule, which is the check we wanted in section 1. But the derivative tells us more than the answer. Look at its two terms. $k/p$ is the push from the failures: it is positive, so it always says "raise $p$", and it is strongest when $p$ is small, because a small $p$ explains failures badly. $(n-k)/(1-p)$ is the push from the passes, always saying "lower $p$", strongest when $p$ is near 1. The peak is where the two pushes are equal.</p>
+    <p>Before you open the figure, predict: at $p = 0.4$, how big is each push for our data ($k = 2$, $n = 5$)?</p>
+
+    <figure class="fig" id="w-pulls" data-insight="The maximum is where the failures' push k/p exactly balances the passes' push (n−k)/(1−p); their difference is the slope of the log-likelihood, and they cross at p = k/n.">
+      <div class="fig-row">
+        <div class="fig-stage"><svg role="img" aria-label="The log-likelihood with its tangent line at the chosen p"></svg></div>
+        <div class="fig-stage"><svg role="img" aria-label="The two pushes k over p and n minus k over 1 minus p, with the gap between them at the chosen p"></svg></div>
+      </div>
+      <div class="fig-bar">
+        <label class="ctl"><span class="sym">p</span> failure probability <input type="range" id="w-pulls-p" min="0.05" max="0.95" step="0.01" value="0.2"><output for="w-pulls-p"></output></label>
+        <label class="ctl"><span class="sym">k</span> failures in 5 runs <input type="range" id="w-pulls-k" min="0" max="5" step="1" value="2"><output for="w-pulls-k"></output></label>
+        <span class="btnrow" id="w-pulls-cases" aria-label="Cases worth seeing"></span>
+        <span class="key"><span><i style="--c:var(--red)"></i>failures' push $k/p$</span><span><i style="--c:var(--teal)"></i>passes' push $(5-k)/(1-p)$</span><span><i style="--c:var(--amber)"></i>gap = slope of $\ell$</span></span>
+      </div>
+      <figcaption>Move $p$ and watch the gap between the two pushes on the right: it is the slope of the tangent on the left. Then change $k$, including to 0.</figcaption>
+    </figure>
+
+    <p>At $p = 0.4$ both pushes equal 5: $2/0.4 = 5$ and $3/0.6 = 5$. The gap is zero and the tangent is flat. Move $p$ left and the failures' push wins, so the slope is positive and climbing to the right is uphill. Move right and the passes win. That's the whole mechanism of the maximum: every observation pushes the parameter toward the value that would have explained it best, and the estimate is where the pushes cancel.</p>
+    <p>Is a zero slope a maximum and not a minimum? Differentiate once more: $\ell''(p) = -k/p^2 - (n-k)/(1-p)^2$, which is negative for every $p$ in $(0,1)$ as long as $k$ and $n-k$ aren't both zero. A function whose slope is always decreasing has at most one flat point, and it is a peak. So $\hat p = k/n$ is the single global maximum.</p>
+    <p>Setting $k = 0$ in the figure shows the edge case. With no failures there is no push upward at all, the passes win everywhere, and the slope is negative for every $p$. The peak runs into the wall at $p = 0$, and the derivative never becomes zero; you find the maximum at the boundary instead, $\hat p = 0/5 = 0$. The formula still gives the right argmax, but we'll see in section 10 that "this test never fails" is a bold conclusion from five runs.</p>
+
+    <div class="check"><p>Now derive one yourself. A different flaky test is run until it first fails, and this is repeated: the numbers of passes before the first failure were 3, 0, 5, 4. Under a geometric model with failure probability $p$, one observation of $x$ passes has probability $(1-p)^x p$. Find $\hat p$.</p>
+      <details><summary>Show answer</summary><p>$\ell(p) = \sum_i \big[x_i \ln(1-p) + \ln p\big] = 12\ln(1-p) + 4\ln p$, since the $x_i$ add to 12 and there are 4 observations. Then $\ell'(p) = 4/p - 12/(1-p) = 0$ gives $4(1-p) = 12p$, so $\hat p = 4/16 = 1/4$. It is again "failures divided by total runs": 4 failures in $12 + 4 = 16$ runs. A common slip is to forget the final failing run in each experiment and answer $4/12 = 1/3$.</p></details></div>
+
+    <h2><span class="num">7</span>Same recipe, different model: Poisson counts</h2>
+    <p>The recipe is now: write $\ell(\theta)$ as a sum of logs, differentiate, set to zero, solve. Let's run it on a model where the answer is less obvious in advance.</p>
+    <p>A small internal service receives requests at random moments. Over six minutes the counts per minute were 2, 4, 1, 3, 5, 3 (illustrative data). A standard model for "the number of independent random events in a fixed window" is the Poisson distribution with rate $\lambda$, the expected number per minute:</p>
+    <div class="eq">$$f(x \mid \lambda) = \frac{\lambda^x e^{-\lambda}}{x!}, \qquad x = 0, 1, 2, \dots$$
+      <p class="gloss">The probability of exactly $x$ requests in a minute when they arrive at an average rate of $\lambda$ per minute.</p></div>
+    <p>Take the log of one term: $\ln f(x \mid \lambda) = x \ln\lambda - \lambda - \ln x!$. Summing over the six minutes and writing $S = \sum x_i = 18$ for the total count:</p>
+    <div class="derivation" data-stepwise>
+      <div class="step"><div>$$\ell(\lambda) = \sum_{i=1}^{6}\big(x_i \ln\lambda - \lambda - \ln x_i!\big)$$</div><div class="why">the log turns the product of six probabilities into a sum</div></div>
+      <div class="step"><div>$$= S \ln\lambda - 6\lambda - \sum_i \ln x_i!$$</div><div class="why">$\ln\lambda$ is common to every term; $\lambda$ appears six times</div></div>
+      <div class="step"><div>$$\ell'(\lambda) = \frac{S}{\lambda} - 6$$</div><div class="why">the last sum doesn't involve $\lambda$, so its derivative is 0</div></div>
+      <div class="step"><div>$$\hat\lambda = \frac{S}{6} = \frac{18}{6} = 3$$</div><div class="why">set $\ell'(\lambda) = 0$ and solve</div></div>
+    </div>
+    <p>The best rate is the average count, $\bar x = 3$ requests per minute. For $n$ minutes the same lines give $\hat\lambda = \frac{1}{n}\sum x_i$. Notice which term did the work: the $\ln x_i!$ pieces, which look the most intimidating, were constants and vanished. And again the second derivative, $-S/\lambda^2$, is negative, so this flat point is the peak.</p>
+    <p>A hand check, keeping only the part of $\ell$ that depends on $\lambda$, $18\ln\lambda - 6\lambda$: at $\lambda = 2$ it is about $0.48$, at $\lambda = 3$ about $1.78$, at $\lambda = 4$ about $0.95$. The middle wins, as it must. Translated back from logs, the data are $e^{1.78 - 0.48} \approx 3.7$ times more probable under $\lambda = 3$ than under $\lambda = 2$.</p>
+
+    <figure class="fig" id="w-poisson" data-insight="The rate that makes the observed counts least surprising is their average, 3: a smaller λ puts its probability to the left of the data, a larger one to the right.">
+      <div class="fig-row">
+        <div class="fig-stage"><svg role="img" aria-label="The Poisson probabilities for the chosen rate, with the six observed counts marked under the bars"></svg></div>
+        <div class="fig-stage"><svg role="img" aria-label="The log-likelihood of the rate, with a draggable point"></svg></div>
+      </div>
+      <div class="fig-bar">
+        <label class="ctl"><span class="sym">λ</span> requests per minute <input type="range" id="w-poisson-l" min="0.5" max="7" step="0.1" value="1.5"><output for="w-poisson-l"></output></label>
+        <span class="btnrow" id="w-poisson-cases" aria-label="Cases worth seeing"></span>
+      </div>
+      <figcaption>Drag $\lambda$. The dark bars are the likelihood's factors, one per observed minute (×2 counts twice); the log-likelihood on the right peaks when the model's centre sits on the data's centre.</figcaption>
+    </figure>
+
+    <p>When $\lambda$ is small, the model piles its probability on 0, 1 and 2 requests, so the minutes with 4 and 5 get tiny bars and drag the product down. When $\lambda$ is large, the probability moves past the data and the minutes with 1 and 2 suffer. At $\lambda = 3$ the bars over the observed counts are as tall, together, as they can be.</p>
+
+    <h2><span class="num">8</span>Two knobs at once: the Normal</h2>
+    <p>Now a continuous model with two parameters. You time eight responses from an API, in milliseconds above a fixed baseline (illustrative data): 2, 4, 4, 4, 5, 5, 7, 9. The model is Normal with mean $\mu$ and standard deviation $\sigma$, whose density is</p>
+    <div class="eq">$$f(x \mid \mu, \sigma) = \frac{1}{\sigma\sqrt{2\pi}}\, \exp\!\left(-\frac{(x-\mu)^2}{2\sigma^2}\right).$$
+      <p class="gloss">A bell centred at $\mu$, with width $\sigma$; the factor $1/\sigma$ in front keeps the total area at 1, so a narrower bell is also taller.</p></div>
+    <p>For a continuous model, $f$ is a density, not a probability: the probability of any exact value is 0. We use the density anyway, because the probability of landing in a tiny window of width $\Delta$ around $x_i$ is about $f(x_i)\,\Delta$, and the $\Delta$s are constants that don't move the peak (the same argument as the binomial coefficient in section 3).</p>
+    <p>One observation contributes $\ln f = -\ln\sigma - \tfrac12\ln(2\pi) - \frac{(x-\mu)^2}{2\sigma^2}$. Summing over all $n$:</p>
+    <div class="eq">$$\ell(\mu, \sigma) = -n\ln\sigma - \frac{n}{2}\ln(2\pi) - \frac{1}{2\sigma^2}\sum_{i=1}^{n}(x_i - \mu)^2.$$
+      <p class="gloss">A reward for a narrow bell ($-n\ln\sigma$ grows as $\sigma$ shrinks) against a penalty for points far from the centre, measured in units of $\sigma$.</p></div>
+    <p>With two parameters, the peak is where the slope is zero in both directions, so we take a partial derivative for each, holding the other fixed. Start with $\mu$. Only the last term contains it:</p>
+    <div class="derivation" data-stepwise>
+      <div class="step"><div>$$\frac{\partial \ell}{\partial \mu} = -\frac{1}{2\sigma^2}\sum_i 2(x_i - \mu)(-1)$$</div><div class="why">chain rule on each $(x_i-\mu)^2$; the inner derivative is $-1$</div></div>
+      <div class="step"><div>$$= \frac{1}{\sigma^2}\sum_i (x_i - \mu) = 0$$</div><div class="why">simplify; set to zero</div></div>
+      <div class="step"><div>$$\sum_i x_i - n\mu = 0 \;\Rightarrow\; \hat\mu = \frac{1}{n}\sum_i x_i$$</div><div class="why">multiply by $\sigma^2 &gt; 0$; $\mu$ is added $n$ times</div></div>
+    </div>
+    <p>The best centre is the sample mean, whatever $\sigma$ is. For our data, $\hat\mu = 40/8 = 5$. Now $\sigma$, with $\mu$ set to $\hat\mu$:</p>
+    <div class="derivation" data-stepwise>
+      <div class="step"><div>$$\frac{\partial \ell}{\partial \sigma} = -\frac{n}{\sigma} + \frac{1}{\sigma^3}\sum_i (x_i - \hat\mu)^2$$</div><div class="why">$\frac{d}{d\sigma}\ln\sigma = 1/\sigma$; $\frac{d}{d\sigma}\left(-\frac{1}{2\sigma^{2}}\right) = \frac{1}{\sigma^{3}}$</div></div>
+      <div class="step"><div>$$\frac{n}{\sigma} = \frac{1}{\sigma^3}\sum_i (x_i - \hat\mu)^2$$</div><div class="why">set to zero</div></div>
+      <div class="step"><div>$$\hat\sigma^2 = \frac{1}{n}\sum_i (x_i - \hat\mu)^2$$</div><div class="why">multiply both sides by $\sigma^3/n$</div></div>
+    </div>
+    <p>The deviations of our data from 5 are $-3, -1, -1, -1, 0, 0, 2, 4$. Their squares are $9, 1, 1, 1, 0, 0, 4, 16$, which add to 32, so $\hat\sigma^2 = 32/8 = 4$ and $\hat\sigma = 2$ ms. The best width is the root-mean-square distance of the points from their mean.</p>
+    <p>The $\sigma$ equation is the more interesting one, because it is a real tug of war. A narrow bell is tall, so every point near the centre scores well, but a point two or three widths out gets almost no density at all, and in a product a near-zero factor is ruinous. A wide bell never gives any point a near-zero factor, but it is low everywhere. Before dragging: which of our eight points will suffer most when $\sigma$ is too small?</p>
+
+    <figure class="fig" id="w-sigma" data-insight="The best σ balances two failures: a bell that is too narrow gives the far points almost no density, and one that is too wide spreads its density thin over every point; the balance is at σ = 2, the root-mean-square distance from the mean.">
+      <div class="fig-row">
+        <div class="fig-stage"><svg role="img" aria-label="The eight data points under a Normal bell, each with a stick up to the density at that point"></svg></div>
+        <div class="fig-stage"><svg role="img" aria-label="The log-likelihood as a function of sigma, with a draggable point"></svg></div>
+      </div>
+      <div class="fig-bar">
+        <label class="ctl"><span class="sym">σ</span> spread (ms) <input type="range" id="w-sigma-s" min="0.6" max="6" step="0.1" value="0.8"><output for="w-sigma-s"></output></label>
+        <span class="btnrow" id="w-sigma-cases" aria-label="Cases worth seeing"></span>
+      </div>
+      <figcaption>Change $\sigma$ with the centre held at the mean, 5. Each stick is one point's factor in the likelihood: watch the sticks at 2 and 9 when the bell is narrow, and all of them when it is wide.</figcaption>
+    </figure>
+
+    <p>At $\sigma = 0.8$ the points at 2 and 9 sit almost four and five widths from the centre and their sticks vanish; their log-densities are around $-8$ and $-13$, which wipes out the gain from the tall bell. At $\sigma = 5$ no stick is tiny, but none is tall either. The log-likelihood on the right is the sum of the logs of the stick heights, and it peaks at $\sigma = 2$.</p>
+    <p>You have probably met a different formula for the variance, with $n-1$ in the denominator: $s^2 = 32/7 \approx 4.57$ here. The maximum likelihood estimate uses $n$ and comes out smaller. That difference is real. The deviations are measured from $\hat\mu$, which was chosen to be as close as possible to these particular points, so they are on average a little smaller than deviations from the true $\mu$ would be. The known result is that, averaged over many datasets, $\hat\sigma^2$ equals $\frac{n-1}{n}\sigma^2$, a slight underestimate. The MLE is not built to be unbiased. It is built to fit these data best, and with small $n$ that shows up as a little overconfidence about how spread out the world is.</p>
+
+    <h2><span class="num">9</span>How much should you trust the peak?</h2>
+    <p>Five runs gave $\hat p = 0.4$. Five hundred runs with 200 failures give $\hat p = 0.4$ too. You'd trust the second far more, but nothing in "the argmax is 0.4" says so. The extra information is in the <em>shape</em> of the likelihood around its peak.</p>
+    <p>The figure below makes that concrete with a simulation. We pretend we know the truth, a test whose failure rate really is $p = 0.3$, generate several independent datasets of $n$ runs each, and draw each dataset's likelihood, scaled so its peak has height 1 (dividing by a constant doesn't move the peak). Each peak is that dataset's $\hat p$.</p>
+
+    <figure class="fig" id="w-sharp" data-insight="With more data each likelihood narrows around the true p, so the estimates from different datasets crowd closer together, roughly in proportion to 1/√n.">
+      <div class="fig-stage"><svg role="img" aria-label="Several scaled likelihood curves from independent simulated datasets, with the true p marked"></svg></div>
+      <div class="fig-bar">
+        <div class="seg" id="w-sharp-n" role="group" aria-label="Runs per dataset"><button data-v="10" class="on">n = 10</button><button data-v="40">n = 40</button><button data-v="160">n = 160</button><button data-v="640">n = 640</button></div>
+        <button class="btn ghost" id="w-sharp-new" type="button">New datasets</button>
+              </div>
+      <figcaption>Multiply the number of runs by 4 at a time. Each curve's peak is one dataset's estimate; watch how far apart the peaks are, and how narrow each curve is (simulated data).</figcaption>
+    </figure>
+
+    <p>With 10 runs the curves are broad and the eight estimates scatter from $0.2$ to $0.6$; one unlucky dataset would have you believe the test fails more often than it passes. With 640 runs every estimate sits between about $0.26$ and $0.31$. Each time $n$ is multiplied by 4, the width of every curve halves, and the scatter of the peaks shrinks by roughly half too, give or take the luck of the draw (press New datasets a few times). That's the $1/\sqrt{n}$ law you may know from averaging.</p>
+    <p>The width is set by the curvature of $\ell$ at the peak. We already computed $\ell''(p) = -k/p^2 - (n-k)/(1-p)^2$; at $p = \hat p = k/n$ this simplifies to $-n/\big(\hat p(1-\hat p)\big)$, so the curvature grows in proportion to $n$. Near its peak, $\ell$ looks like a downward parabola, and a parabola with curvature $-c$ falls by a fixed amount at a distance proportional to $1/\sqrt{c}$, which gives a width proportional to $\sqrt{\hat p(1-\hat p)/n}$. For $n = 5$ and $\hat p = 0.4$ that is $\sqrt{0.048} \approx 0.22$; for $n = 500$ it is about $0.022$. This is a heuristic argument here, not a proof. Made precise, the curvature is called the Fisher information, and it gives the standard error of a maximum likelihood estimate; that is the subject of the next lesson.</p>
+
+    <h2><span class="num">10</span>Where maximum likelihood misleads you</h2>
+    <p>Every estimate in this lesson came from two ingredients: a model and the data. Maximum likelihood trusts both completely, and each kind of trust can fail.</p>
+    <p><em>It trusts small data too much.</em> Run the flaky test three times, see three passes, and the MLE is $\hat p = 0/3 = 0$: the rule's honest conclusion is "this test never fails". No engineer believes that. The likelihood $(1-p)^3$ is largest at 0, but it is still $0.73$ times as large at $p = 0.1$, so the data barely rule out a 10% failure rate. The number $\hat p$ alone hides that; the shape of the curve (section 9) shows it. Adding a prior belief, as MAP and Bayesian estimation do, is the standard fix.</p>
+    <p><em>It trusts the model completely.</em> The Poisson model forces the variance of the counts to equal their mean. If your traffic comes in bursts, say a cron job firing every few minutes, the counts vary much more than that, and $\hat\lambda$ is still the average, but every probability the fitted model gives about busy minutes will be too small. Maximum likelihood finds the best member of the family you handed it; it cannot tell you the family is wrong. The same goes for the independence assumption behind every product we wrote: a test that fails in streaks breaks it, and the likelihood $p^k(1-p)^{n-k}$ then overstates how much five runs tell you.</p>
+    <p><em>It can be biased.</em> We saw $\hat\sigma^2$ come out smaller than the truth on average by a factor $(n-1)/n$. That is negligible at $n = 1000$ and substantial at $n = 3$.</p>
+    <p>For all that, the rule is everywhere in computing, often under other names. Two of them are worth seeing now. If you fit a function $g_w(x)$ to data by assuming $y_i = g_w(x_i) + \varepsilon_i$ with Normal noise $\varepsilon_i$ of fixed $\sigma$, the log-likelihood is a constant minus $\frac{1}{2\sigma^2}\sum_i (y_i - g_w(x_i))^2$. Maximising it is exactly minimising the sum of squared errors: least squares is maximum likelihood under Gaussian noise. And if a classifier outputs a probability $q_i$ that example $i$ is positive, with label $y_i \in \{0,1\}$, the Bernoulli log-likelihood is $\sum_i \big[y_i \ln q_i + (1-y_i)\ln(1-q_i)\big]$, our flaky-test formula with a different $p$ for every example. Its negative is the binary cross-entropy loss that trains logistic regression and most neural network classifiers.</p>
+
+    <h2><span class="num">✓</span>Check your understanding</h2>
+    <div class="check"><p>Waiting times between requests are often modelled as Exponential with rate $\lambda$, density $f(t \mid \lambda) = \lambda e^{-\lambda t}$ for $t \ge 0$. You observe gaps of 2, 3, 1 and 6 seconds. Predict first: should $\hat\lambda$ be the mean gap, or something else? Then derive it.</p>
+      <details><summary>Show answer</summary><p>$\ell(\lambda) = \sum_i (\ln\lambda - \lambda t_i) = 4\ln\lambda - 12\lambda$, since the gaps add to 12. Then $\ell'(\lambda) = 4/\lambda - 12 = 0$ gives $\hat\lambda = 4/12 = 1/3$ per second. It is one over the mean gap (the mean is 3 seconds), which makes sense: $\lambda$ is a rate, events per second, while the gaps are seconds per event. Answering "3" is the common mistake of matching the wrong quantity to the mean.</p></details></div>
+    <div class="check"><p>Find the flaw: "I fitted a Normal to my data by maximum likelihood and got $\ell(\hat\mu, \hat\sigma) = 2.3$, which is positive. Log-probabilities are always negative, so I must have a bug."</p>
+      <details><summary>Show answer</summary><p>For a continuous model $\ell$ is a sum of log-<em>densities</em>, and a density can exceed 1: a Normal with $\sigma = 0.1$ has peak height about $4$. So $\ell$ can be positive without any bug. Only for discrete models, where each factor is a probability at most 1, is $\ell \le 0$ guaranteed. This is one more reason to treat the likelihood as a score for comparing parameter values, not as a probability.</p></details></div>
+    <div class="check"><p>Predict, then compute: if you double the data to $k = 4$ failures in $n = 10$ runs, does $\hat p$ change? Does the curvature of $\ell$ at the peak?</p>
+      <details><summary>Show answer</summary><p>$\hat p = 4/10 = 0.4$, unchanged. The curvature $-n/(\hat p(1-\hat p))$ doubles, from $-5/0.24 \approx -20.8$ to $-10/0.24 \approx -41.7$: the same best guess, held with more confidence.</p></details></div>
+
+    <p class="roadmap">Next: the curvature you met in section 9 becomes the Fisher information, which turns "the curve is narrower" into a standard error and a confidence interval for $\hat\theta$. After that, adding a prior to the likelihood gives MAP estimation, which repairs the "this test never fails" problem from section 10.</p>
+  </main>
+</div>
+<pre id="__errors"></pre><pre id="__selftest"></pre>
+</body>
+</html>
