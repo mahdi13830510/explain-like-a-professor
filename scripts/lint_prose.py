@@ -10,7 +10,8 @@ Reports:
   warn  words that hide assumed knowledge ("clearly", "obviously", "it is easy to see")
   warn  messy numbers in worked text: decimals with 5+ significant digits that a student would have to carry (references/numbers.md)
   HTML lessons only:
-  warn  too few figures (fewer than one per <h2> section, or a section without any figure)
+  warn  figures without a data-insight (the one sentence the picture must make visible); no figure count is enforced:
+        a figure exists because an insight can be seen, never to fill a section (references/figures.md)
   warn  captions that describe a legend ("the blue line ... the dashed curve") or run past ~40 words
   warn  text-heavy figures (sentences inside the figure, "try this" lists, stat tiles with explanations)
 Exit code 1 if any FAIL. It cannot judge whether an explanation is good; it catches the obvious tells.
@@ -55,7 +56,7 @@ class Text(HTMLParser):
         if tag in self.SKIP or "katex" in cls: self.skip_depth += 1
         if tag == "h2": self.h2 += 1; self.sections.append(0)
         if tag == "figure":
-            self.fig = {"cls": cls, "id": a.get("id", "?"), "cap": "", "side_text": "", "try": False, "tiles": 0, "small": 0, "inter": "fig" in cls or "widget" in cls}
+            self.fig = {"cls": cls, "id": a.get("id", "?"), "cap": "", "side_text": "", "try": False, "tiles": 0, "small": 0, "inter": "fig" in cls or "widget" in cls, "insight": (a.get("data-insight") or "").strip()}
             self.sections[-1] += 1
         if self.fig is not None:
             if tag == "figcaption": self.cap = []
@@ -146,15 +147,17 @@ def lint(path: Path):
     if figs is None: return ok
     inter = [f for f in figs if f["inter"]]
     print(f"info  {len(figs)} figures ({len(inter)} interactive) across {h2} sections")
-    if h2 and len(figs) < h2: print(f"warn  fewer figures than sections: aim for one figure per idea, 8–15 per lesson part (references/figures.md)")
-    empty = [i for i, c in enumerate(sections[1:], 1) if c == 0]
-    if empty: print(f"warn  section(s) {', '.join(map(str, empty))} have no figure")
+    blind = [f["id"] for f in figs if not f["insight"]]
+    if blind: print(f"warn  {len(blind)} figure(s) without data-insight ({', '.join('#' + i for i in blind[:6])}): write the one sentence the picture must make visible, or delete the figure")
+    short = [f["id"] for f in figs if f["insight"] and len(f["insight"].split()) < 6]
+    if short: print(f"warn  data-insight too vague on {', '.join('#' + i for i in short[:6])}: state what the student should see, as a full sentence")
+    if figs: print("next  run figure_review.py and Read every sheet: the lint cannot tell whether a figure builds intuition")
     for f in figs:
         cap = re.sub(r"\s+", " ", f["cap"]).strip(); nw = len(cap.split())
         leg = re.findall(LEGEND, cap, flags=re.I)
         if len(leg) >= 2 or re.search(r"\b(?:legend|colou?r key)\b", cap, re.I):
             print(f"warn  figure #{f['id']}: caption describes the legend ({', '.join(leg[:3])}); label objects on the drawing and say what to notice")
-        if nw > 45: print(f"warn  figure #{f['id']}: caption is {nw} words; keep it to one or two sentences (~40 words)")
+        if nw > 40: print(f"warn  figure #{f['id']}: caption is {nw} words; keep it to one or two sentences (at most ~40 words)")
         if re.match(r"(?:this )?figure\s*\d*\s*(?:shows|:)", cap, re.I): print(f"warn  figure #{f['id']}: caption starts with 'Figure shows'; start with the action or the observation")
         side = len(re.findall(r"\w+", f["side_text"]))
         if f["try"]: print(f"warn  figure #{f['id']}: 'try this' list inside the figure; put one invitation in the caption or the prose")
