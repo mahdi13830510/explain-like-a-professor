@@ -29,7 +29,7 @@ Build the component chain exactly as SKILL.md Step 1 describes (dependency order
 
 | Mark | Meaning |
 |---|---|
-| **emphasize** | more depth: an extra worked example, an extra checkpoint question, a figure where the format allows, its common mistakes spelled out |
+| **emphasize** | more depth: an extra worked example, an extra checkpoint question, a figure for each of its insights that can be seen (where the format allows), its common mistakes spelled out |
 | *(normal)* | the full treatment the skill always gives (component protocol, `math-teaching.md`) |
 | **brief** | the key idea, the one fact later steps use, and one example; no derivation unless a later step needs it |
 | **skip** | not taught (they know it, or it isn't in their course) |
