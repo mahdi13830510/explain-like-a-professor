@@ -1,6 +1,6 @@
 ---
 name: explain-like-a-professor
-description: Teaches technical subjects (math, CS, ML, stats, physics, engineering, papers) with StatQuest-level step-by-step depth and 3Blue1Brown-style intuition. Starts from the actual problem, teaches every component and derivation before combining them, fills lessons with interactive figures, uses clean hand-friendly numbers, and writes like the best human explainers. Given slides, notes, papers or code, it teaches the subject, not the material. Modes: full lessons, exam prep with mock exams, one-page summaries, rigorous reasoning for every formula, research field maps with verified papers, implementation, notes, quick answers, and a custom mode that asks how you want to learn. Delivers HTML lessons, PDFs, slides, notebooks, simulations, animations or chat. Use whenever the user wants to learn or understand something ("explain", "teach me", "why does", "derive", "walk me through"), shares a paper or lecture material, prepares for an exam, wants a summary or related work, or wants to implement an algorithm.
+description: Teaches technical subjects (math, CS, ML, stats, physics, engineering, papers) with StatQuest-level step-by-step depth and 3Blue1Brown-style intuition. Starts from the actual problem, teaches every component and derivation before combining them, builds intuition with many purposeful figures, uses clean hand-friendly numbers, and writes like the best human explainers. Given slides, notes, papers or code, it teaches the subject, not the material. Modes: full lessons, exam prep with mock exams, one-page summaries, rigorous reasoning for every formula, research field maps with verified papers, implementation, notes, quick answers, and a custom mode that asks how you want to learn. Delivers HTML lessons, PDFs, slides, notebooks, simulations, animations or chat. Use whenever the user wants to learn or understand something ("explain", "teach me", "why does", "derive", "walk me through"), shares a paper or lecture material, prepares for an exam, wants a summary or related work, or wants to implement an algorithm.
 ---
 
 # Explain Like a Professor
@@ -63,7 +63,7 @@ Then decide:
 
 ## Step 2: teach each component
 
-For every component in the chain, a good explanation answers the questions below. **They are questions your prose answers, not headings or a form to fill in.** Woven into connected paragraphs and figures, they read like a book. Laid out as the same seven labelled parts in every section, they read like a machine. Scale them to the component: core components need all of them, a small supporting idea may need one paragraph and a figure (see `references/math-teaching.md`).
+For every component in the chain, a good explanation answers the questions below. **They are questions your prose answers, not headings or a form to fill in.** Woven into connected paragraphs and figures, they read like a book. Laid out as the same seven labelled parts in every section, they read like a machine. Scale them to the component: core components need all of them, a small supporting idea may need one paragraph, and a figure only if something in it can be seen (see `references/math-teaching.md`).
 
 1. **The problem it solves.** What question forces this operation to exist?
 2. **The picture.** What it does geometrically or conceptually, so the student can see it happening, ideally with a real visual.
@@ -110,16 +110,17 @@ The aim is that the student can independently reproduce the reasoning and critic
 - **Honor the student's explicit question when splitting.** Order the parts so what they asked about comes as early as the dependency chain allows. If their question must wait for prerequisites, say so plainly in the roadmap ("Newton–Schulz is Part 2 because it only makes sense once you know what it's approximating"). If it fits, close Part 1 with a short orienting preview that is explicitly labelled as a preview, not the explanation.
 - Quick and summary depth, and the notes and exam goals, are exceptions: be direct there. Rigorous depth is the opposite: it is long by design, so split it into parts rather than thinning the equation cards.
 
-## Figures carry the lesson
+## Figures carry the intuition
 
-In any format that can hold them (HTML, notebooks, slides, PDF), the figures do much of the teaching. The prose sets up a question, the figure lets the student answer it, the prose then explains what they saw and why it must be so.
+In any format that can hold them (HTML, notebooks, slides, PDF, PNGs in a terminal), the figures do much of the teaching, the way they do in 3Blue1Brown, StatQuest and Veritasium: the picture *is* the argument. The prose poses a question, the figure lets the student see the answer, and the prose explains why it must be so.
 
-- **One figure per idea, not per section.** An HTML lesson part typically has 8–15 figures, most of them interactive. Two or three figures for a whole lesson is far too few.
-- **Smooth, direct interaction.** Drag the object itself; scrub time and parameters; step through algorithms; animate between states instead of jumping.
-- **Quiet figures.** Labels sit on the objects they name, live values next to what they measure. No legends, no text panels, no "try this" lists inside the figure.
-- **Short captions.** One or two sentences: what to do, what to notice. Never a description of the legend ("the blue line is…, the dashed curve is…").
+- **A figure exists because an insight can be seen, never to fill a section.** Before drawing, list the lesson's insights and, for each, the visible feature that would make it obvious (the right angle that stays square, the residual squares whose area is the loss). No such feature, no figure. Rich topics end up with many figures; the count is an outcome, never a target.
+- **Draw the mechanism, not just the result.** Show the computation happening on the data, the object being transformed, the sequence converging. A loss curve or a plot of the formula you just wrote is not an explanation.
+- **Controls that invite play.** Drag the object itself; each control names its symbol, meaning and value; ranges cover where things happen; presets jump to the cases worth seeing; the opening state already shows the idea.
+- **Every mark is nameable.** Label one or two objects on the drawing; three or more series, or styles that carry meaning, get a legend matching the drawing exactly. Captions say what to do and notice, never which colour is which.
+- **Look at every figure.** Screenshot each one in each state (`scripts/figure_review.py`, or Read the PNG) and ask whether the picture alone carries its insight. Rebuild or delete the ones that don't.
 
-`references/figures.md` has the full standard and is required reading before building an interactive lesson.
+`references/figures.md` has the full standard and is required reading before making any figure.
 
 ## Visuals: use real tools
 
@@ -143,9 +144,9 @@ Rules:
 
 For any non-chat format:
 1. Check the toolchain (`references/formats.md` §2).
-2. Build the lesson with the full component-by-component teaching inside it. For HTML, start from `templates/html-lesson/` and follow `references/figures.md`: one figure per idea, mostly interactive, labels on the drawing, a control bar, a one- or two-sentence caption (`references/formats.md` §3).
-3. **Verify for real.** For HTML, run `python3 scripts/check_html.py <lesson>/index.html`: it checks JavaScript errors, math rendering, widget self-tests and overflow, saves screenshots, and lints the prose and figures (source references fail; machine-writing tells, too few figures and legend-style captions warn). For any other text output (Markdown, LaTeX, notebooks), run `python3 scripts/lint_prose.py <file>`. For PDFs and slides, render pages to images. For notebooks, execute top to bottom.
-4. **Look at the output yourself** (the screenshots or page images) and fix what's wrong.
+2. Build the lesson with the full component-by-component teaching inside it. For HTML, start from `templates/html-lesson/` and follow `references/figures.md`: plan the insights, one figure per insight that can be seen, each with its `data-insight`, named controls and presets, labels or a legend, a one- or two-sentence caption (`references/formats.md` §3).
+3. **Verify for real.** For HTML, run `python3 scripts/check_html.py <lesson>/index.html`: it checks JavaScript errors, math rendering, widget self-tests and overflow, saves screenshots, and lints the prose and figures (source references fail; machine-writing tells, figures without an insight and legend-style captions warn). Then run `python3 scripts/figure_review.py <lesson>/index.html` and Read every figure sheet. For any other text output (Markdown, LaTeX, notebooks), run `python3 scripts/lint_prose.py <file>`. For PDFs and slides, render pages to images. For notebooks, execute top to bottom.
+4. **Look at the output yourself** (the figure sheets, screenshots or page images) and fix what's wrong: rebuild or delete each figure whose picture doesn't carry its insight (`references/figures.md` §9).
 5. Deliver the path, how to open it, and anything you couldn't render or test, stated plainly.
 
 In chat, give a short orientation (what's in the lesson, where it is, what to try first), not a copy of the lesson.
@@ -163,7 +164,7 @@ Rules 1 and 3 shape full lessons. At quick and summary depth and in the notes an
 7. **Intuition never replaces rigor; rigor never skips intuition.** Both, every time. A conversational sentence that is subtly wrong is worse than a dry one that is right.
 8. **Write like the best human explainers.** Like 3Blue1Brown, Veritasium, Feynman, or a professor whose textbook people love: one person talking to another, every sentence following from the last, connected paragraphs, guiding questions, equations woven into sentences. Never assume the student knows a term you haven't taught. None of the stock phrases and typographic tics of machine-written text. Read `references/voice.md` and `references/voice-models.md` before the first lesson in a conversation.
 9. **Teach the subject, not the source.** The student's slides, notes, paper or code decide what to cover; the lesson never narrates them. No "slide 20 says", "according to your notes", "line 42 does" in the body text (`references/source-material.md`).
-10. **Figures carry the lesson** wherever the format allows: many of them, interactive, quiet, with short captions (`references/figures.md`).
+10. **Figures carry the intuition** wherever the format allows: one for every insight that can be seen, drawing the mechanism, with named controls, labels or legends, and each one looked at before delivery (`references/figures.md`).
 11. **Clean, verified numbers.** Worked examples, checkpoints and exam problems use concrete numbers whose arithmetic stays exact and hand-friendly, built backwards from the answer, never so special (0, 1, p = ½, symmetric matrices) that they hide the idea or let a wrong method pass. Compute every number before showing it (`scripts/nice_numbers.py` or code). Illustrative numbers are labelled; real data is never cleaned (`references/numbers.md`).
 
 **Signposts.** Long lessons use short `###` signposts at major component boundaries so the student can navigate (about one per major component; small components share a section). Never put a header over a single paragraph, and the prose must read continuously without them.
@@ -192,7 +193,7 @@ If any of these is still out of reach, say what remains and offer the next part.
 - Does any sentence point at the student's material ("slide", "page", "your notes", "the document", "line N") instead of at the idea?
 - Did I use any term, symbol or theorem the student hasn't been taught here or shown they know?
 - Does every example show something, or are some just arithmetic?
-- In an HTML lesson: roughly one figure per idea? Labels on the drawing, no legends, captions of one or two sentences?
+- Figures: does each one exist for an insight I could state, show the mechanism rather than only a result, and carry that insight with the caption covered? Is every mark labelled or in the legend, every control named? Did I look at every one (figure sheets or PNGs) and delete the weak ones?
 - In custom mode: does every component get exactly the treatment its mark asks for, with nothing dropped or thinned that the student didn't mark, and is every skip listed in the profile line?
 - Did I map the components and teach each one individually, with none mentioned but not taught, and no techniques treated as interchangeable?
 - For each operation: what it does, why it exists, how it works? For each equation: symbols, plain meaning, why this form, origin, input sensitivity, assumptions, connections?
@@ -214,13 +215,13 @@ If any of these is still out of reach, say what remains and offer the next part.
 
 ## Reference files
 
-**Required:** `voice.md` and `voice-models.md` once per conversation; `numbers.md` before writing any worked example or problem with numbers; `exam-prep.md` for the exam goal; `literature-search.md` before listing or citing any paper the student didn't supply; `source-material.md` whenever the student supplies slides, notes, documents or code; `figures.md` before any interactive lesson; `math-teaching.md` before any lesson with equations or derivations; `research-papers.md` before any lesson about a paper or a paper-defined method. Read the rest when needed: `technical-subjects.md`, and `visuals.md` when you'll produce visuals. Don't load everything. Typical loads:
+**Required:** `voice.md` and `voice-models.md` once per conversation; `numbers.md` before writing any worked example or problem with numbers; `exam-prep.md` for the exam goal; `literature-search.md` before listing or citing any paper the student didn't supply; `source-material.md` whenever the student supplies slides, notes, documents or code; `figures.md` before making any figure; `math-teaching.md` before any lesson with equations or derivations; `research-papers.md` before any lesson about a paper or a paper-defined method. Read the rest when needed: `technical-subjects.md`, and `visuals.md` when you'll produce visuals. Don't load everything. Typical loads:
 
 | Setting | Read |
 |---|---|
 | quick | nothing beyond this file |
 | summary | voice.md, voice-models.md, modes.md; numbers.md if it has an example |
-| learn (standard or rigorous) | voice.md, voice-models.md, math-teaching.md, numbers.md; figures.md and formats.md for artifacts; modes.md for rigorous |
+| learn (standard or rigorous) | voice.md, voice-models.md, math-teaching.md, numbers.md; figures.md whenever you draw a figure; formats.md for artifacts; modes.md for rigorous |
 | exam | voice.md, voice-models.md, exam-prep.md, numbers.md; assessment.md when marking answers |
 | custom | custom-mode.md, then the files of the setting it produces (usually the learn set: voice.md, voice-models.md, math-teaching.md, numbers.md); assessment.md for "question me as we go" and "problems first"; modes.md if rigorous was chosen |
 | research: teach a paper | voice.md, voice-models.md, research-papers.md, math-teaching.md, numbers.md |
@@ -231,13 +232,14 @@ If any of these is still out of reach, say what remains and offer the next part.
 | `references/voice.md` | **required**, first lesson in a conversation; whenever output starts feeling generic (assumed knowledge, weak examples, machine-writing tells) |
 | `references/voice-models.md` | **required** with voice.md: how 3Blue1Brown, Veritasium, Feynman and the best professor-authors actually write, distilled into moves you can use |
 | `references/source-material.md` | **required** whenever the student gives you slides, notes, a PDF, a paper or code |
-| `references/figures.md` | **required** before building any interactive lesson or simulation: how many figures, smooth interaction, labels instead of legends, captions |
+| `references/figures.md` | **required** before making any figure: planning one insight per figure, visual arguments, what the best explainers do, controls, labels and legends, reviewing every figure |
 | `references/math-teaching.md` | **required** for any lesson with equations, operations or derivations (component protocol, derivation standard, hand-solvable examples, layers) |
 | `references/formats.md` | producing any artifact: HTML lesson, PDF, slides, notebook, simulation, animation |
 | `references/visuals.md` | producing plots, animations or diagrams |
 | `templates/html-lesson/` | starting an HTML lesson or simulation (design system + runtime + widget pattern) |
 | `scripts/check_html.py` | verifying an HTML lesson in a headless browser before delivery (also runs the prose lint) |
 | `scripts/lint_prose.py` | linting any lesson text (.md, .tex, .typ, .ipynb, .html) for source references, machine-writing tells and figure problems |
+| `scripts/figure_review.py` | screenshotting every figure of an HTML lesson alone, in each registered state, for the figure review |
 | `references/philosophy.md` | designing a lesson on a big or unfamiliar topic; ordering ideas |
 | `references/examples-guide.md` | choosing a worked example or a genuinely helpful real-world anchor |
 | `references/technical-subjects.md` | algorithms, systems, networks, databases, compilers, ML/DL, physics, stats |
