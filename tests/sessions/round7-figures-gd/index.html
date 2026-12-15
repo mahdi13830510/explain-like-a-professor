@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gradient descent, the learning rate, and momentum · Explain Like a Professor</title>
+<meta name="description" content="Why gradient descent works, why the learning rate has a hard ceiling set by curvature, and what momentum does about narrow valleys.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,650;1,8..60,400&family=Inter:wght@400;500;600;650&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="styles.css">
+<script defer src="lesson.js"></script>
+<script defer src="widgets.js"></script>
+</head>
+<body>
+<div id="progress"></div>
+<div class="topbar">
+  <span class="course">Optimisation for machine learning</span><span class="spacer"></span>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle dark mode">Theme</button>
+</div>
+
+<div class="layout">
+  <nav class="toc" aria-label="Contents"><div class="toc-title">Contents</div><ol></ol></nav>
+
+  <main>
+    <header class="hero">
+      <div class="kicker">Optimisation · one part</div>
+      <h1>Gradient descent, the learning rate, and momentum</h1>
+      <p class="lede">You can only feel the slope under your feet, and you want the bottom of a valley you cannot see. How big a step is safe, why the answer is set by the steepest direction, and how remembering past steps buys you speed in the flat ones.</p>
+    </header>
+
+    <p class="roadmap">This part assumes multivariable calculus (gradients, Taylor expansion, the Hessian) and linear algebra (eigenvalues and eigenvectors of a symmetric matrix). It builds gradient descent from the first-order Taylor expansion, derives exactly when a learning rate converges, explains why long narrow valleys are slow, and then derives the heavy-ball momentum method and its optimal tuning. Adaptive methods such as Adam, which rescale each direction separately, are a natural next step and are not covered here.</p>
+
+    <h2><span class="num">1</span>The problem: finding a minimum with only local information</h2>
+
+    <p>Training a model means choosing parameters $\theta \in \mathbb{R}^d$ that make a loss $L(\theta)$ small. For linear least squares you can write down the minimiser in closed form, but that is the exception. For a neural network with a few million parameters, setting $\nabla L(\theta) = 0$ gives a few million coupled nonlinear equations that nobody can solve directly. What you <em>can</em> do, cheaply, is stand at one particular $\theta$ and compute two things: the value $L(\theta)$ and the gradient $\nabla L(\theta)$, using backpropagation.</p>
+
+    <p>So the situation is that of a walker in thick fog on a hillside. They can feel how the ground tilts under their feet, and nothing else. They do not know where the valley floor is, how far away it is, or whether the ground ten metres ahead rises or falls. Any method we build has to turn that one piece of local information into a decision about where to stand next, and then repeat.</p>
+
+    <p>That framing already tells us what a good method must do. It needs a <em>direction</em> that is guaranteed to go downhill, at least for a short distance. It needs a <em>step length</em> that is short enough for the local information to stay trustworthy, yet long enough to get somewhere. And it must keep making progress in valleys that are steep in one direction and nearly flat in another, which is what real loss surfaces look like. Gradient descent answers the first two questions. The third is where it struggles, and momentum is the fix.</p>
+
+    <h2><span class="num">2</span>Which way is downhill?</h2>
+
+    <p>Start from what the gradient means. For a small displacement $\delta \in \mathbb{R}^d$, the first-order Taylor expansion of $L$ around $\theta$ says</p>
+
+    <div class="eq">$$L(\theta + \delta) \;\approx\; L(\theta) + \nabla L(\theta)^{\top}\delta .$$
+      <p class="gloss">For a tiny step, the change in loss is the dot product of the gradient with the step.</p></div>
+
+    <p>Here $\nabla L(\theta)$ is the column vector of partial derivatives $\partial L / \partial \theta_i$, the same shape as $\theta$. The approximation drops terms of order $\|\delta\|^2$, so it is accurate only while the step is small, and that caveat will come back to bite us in the next section. For now, suppose we may move a fixed small distance $\|\delta\| = \varepsilon$ and ask which direction lowers the loss the most. We want to make $\nabla L^{\top}\delta$ as negative as possible.</p>
+
+    <div class="derivation" data-stepwise>
+      <div class="step"><div>$$\nabla L^{\top}\delta \;\ge\; -\,\|\nabla L\|\,\|\delta\|$$</div><div class="why">Cauchy–Schwarz: $|a^{\top}b| \le \|a\|\,\|b\|$</div></div>
+      <div class="step"><div>$$= -\,\varepsilon\,\|\nabla L\|$$</div><div class="why">we fixed $\|\delta\| = \varepsilon$</div></div>
+      <div class="step"><div>$$\text{equality} \iff \delta = -\,\varepsilon\,\frac{\nabla L}{\|\nabla L\|}$$</div><div class="why">Cauchy–Schwarz is tight only for parallel vectors; the minus sign picks the negative end</div></div>
+    </div>
+
+    <p>So among all directions of the same small length, the negative gradient lowers the loss fastest, and the best rate of decrease is $\|\nabla L\|$ per unit distance. That is a proved statement about the linear approximation. It says nothing about where the minimum is, and the most common misconception about gradient descent lives exactly in that gap.</p>
+
+    <p>Take the bowl $L(x, y) = x^2 + 4y^2$, which we will use throughout. Its gradient is $\nabla L = (2x,\ 8y)$. At the point $(6, 3)$, the <span class="c-red">steepest-descent direction</span> is $-\nabla L = (-12, -24)$, while the direction straight to the minimum at the origin is $(-6, -3)$. Before you look at the figure: do those two arrows point the same way?</p>
+
+    <figure class="fig" id="f-grad" data-insight="The negative gradient crosses each contour at a right angle, so on an elongated bowl it points across the valley rather than at the minimum, and only on the bowl's axes do the two directions agree.">
+      <div class="fig-stage"><svg role="img" aria-label="Contours of x squared plus 4 y squared with a draggable point, its negative gradient arrow and the line to the minimum"></svg></div>
+      <div class="fig-bar">
+        <span class="btnrow" id="f-grad-cases" aria-label="Cases worth seeing"></span>
+      </div>
+      <figcaption>Drag the point around the bowl. The steepest-descent arrow always leaves the contour at a right angle, and it aims at the minimum only when the point sits on one of the bowl's axes.</figcaption>
+    </figure>
+
+    <p>At $(6,3)$ the angle between the arrows has cosine $\frac{(-12)(-6) + (-24)(-3)}{\sqrt{720}\,\sqrt{45}} = \frac{144}{180} = \frac{4}{5}$, so the steepest-descent arrow misses the minimum by about $37^\circ$. The gradient is perpendicular to the level set through the point (moving along a level set doesn't change $L$, so $\nabla L^{\top}\delta = 0$ for those directions), and on an ellipse that stretched sideways, the perpendicular points mostly across the short axis. Only on a round bowl, where every contour is a circle, does "perpendicular to the contour" mean "toward the centre".</p>
+
+    <div class="block warn"><span class="label">A common mistake</span><p>"The negative gradient points toward the minimum." It points in the direction of fastest <em>local</em> decrease, which is perpendicular to the contour you are standing on. On an elongated bowl that direction is dominated by the steep axis, and following it produces the zigzag you will see in section 4.</p></div>
+
+    <h2><span class="num">3</span>How far to step: one dimension first</h2>
+
+    <p>Gradient descent takes the steepest-descent direction and scales it by a fixed number $\eta > 0$, the <strong>learning rate</strong>:</p>
+
+    <div class="eq">$$\theta_{k+1} = \theta_k - \eta\,\nabla L(\theta_k).$$
+      <p class="gloss">Move against the gradient, by $\eta$ times its size.</p></div>
+
+    <p>Notice that the step is not of fixed length. It is proportional to $\|\nabla L\|$, so it is long where the ground is steep and shrinks automatically as we approach a minimum, where the gradient goes to zero. That is a sensible default, but it raises the real question of this section. The Taylor approximation that justified the direction is only valid for small steps. How large can $\eta$ be before the step outruns the information it was based on?</p>
+
+    <p>A quadratic in one variable answers this exactly, because there the Taylor expansion has no error beyond the second-order term. Take $L(x) = (x - 3)^2$. Its derivative is $L'(x) = 2(x - 3)$ and its curvature is $L''(x) = 2$ everywhere; call that curvature $a$. One gradient step gives</p>
+
+    <div class="derivation" data-stepwise>
+      <div class="step"><div>$$x_{k+1} = x_k - \eta \cdot 2(x_k - 3)$$</div><div class="why">the update rule with $L'(x) = 2(x-3)$</div></div>
+      <div class="step"><div>$$x_{k+1} - 3 = (x_k - 3) - 2\eta(x_k - 3)$$</div><div class="why">subtract 3 from both sides, to track the gap to the minimum</div></div>
+      <div class="step"><div>$$x_{k+1} - 3 = (1 - 2\eta)\,(x_k - 3)$$</div><div class="why">factor out the gap</div></div>
+      <div class="step"><div>$$x_{k} - 3 = (1 - 2\eta)^{k}\,(x_0 - 3)$$</div><div class="why">apply the previous line $k$ times</div></div>
+    </div>
+
+    <p>Each step multiplies the gap to the minimum by the same number, $r = 1 - \eta a$ with $a = 2$ here. Everything about the method's behaviour on this problem is in that one multiplier. Before reading the table, predict: with $x_0 = 11$, which of the four learning rates below will fail to converge?</p>
+
+    <div class="tablewrap"><table>
+      <thead><tr><th>$\eta$</th><th class="n">$r = 1 - 2\eta$</th><th class="n">$x_0$</th><th class="n">$x_1$</th><th class="n">$x_2$</th><th class="n">$x_3$</th><th class="n">$x_4$</th><th>what happens</th></tr></thead>
+      <tbody>
+        <tr><td>$1/4$</td><td class="n">$1/2$</td><td class="n">11</td><td class="n">7</td><td class="n">5</td><td class="n">4</td><td class="n">7/2</td><td>gap 8, 4, 2, 1, ½: halves, same side</td></tr>
+        <tr><td>$3/4$</td><td class="n">$-1/2$</td><td class="n">11</td><td class="n">−1</td><td class="n">5</td><td class="n">2</td><td class="n">7/2</td><td>gap 8, −4, 2, −1, ½: halves, switching sides</td></tr>
+        <tr><td>$1$</td><td class="n">$-1$</td><td class="n">11</td><td class="n">−5</td><td class="n">11</td><td class="n">−5</td><td class="n">11</td><td>gap ±8 forever</td></tr>
+        <tr><td>$5/4$</td><td class="n">$-3/2$</td><td class="n">11</td><td class="n">−9</td><td class="n">21</td><td class="n">−24</td><td class="n">87/2</td><td>gap 8, −12, 18, −27: grows</td></tr>
+      </tbody>
+    </table></div>
+
+    <p>Look at the first two rows together. With $\eta = 1/4$ the walker creeps toward 3 from the right. With $\eta = 3/4$ it jumps right past the minimum to $-1$, then back to 5, and still converges at exactly the same speed, because $|r| = 1/2$ in both cases. Overshooting is not the problem. Overshooting by more than you were off before is.</p>
+
+    <figure class="fig" id="f-1d" data-insight="Each gradient step multiplies the distance to the minimum by 1 − ηa, so for ηa between 1 and 2 the iterates jump across the minimum yet still close in, and past ηa = 2 every jump lands farther away than the last.">
+      <div class="fig-stage"><svg role="img" aria-label="The parabola (x minus 3) squared with gradient descent iterates numbered along it"></svg></div>
+      <div class="fig-bar">
+        <label class="ctl"><span class="sym">η</span> learning rate <input type="range" id="f-1d-eta" min="0.05" max="1.4" step="0.05" value="0.75"><output for="f-1d-eta"></output></label>
+        <span class="btnrow" id="f-1d-cases" aria-label="Cases worth seeing"></span>
+      </div>
+      <figcaption>Slide η up slowly from 0.05 and watch where step 1 lands. Drag the starting point along the curve: the pattern of jumps does not depend on where you begin.</figcaption>
+    </figure>
+
+    <p>The general picture follows from the multiplier. For a one-dimensional quadratic with curvature $a > 0$:</p>
+    <ul>
+      <li>$0 < \eta < 1/a$: $0 < r < 1$, monotone convergence from one side;</li>
+      <li>$\eta = 1/a$: $r = 0$, the minimum in a single step (this is Newton's method, which divides by the curvature);</li>
+      <li>$1/a < \eta < 2/a$: $-1 < r < 0$, convergence while alternating sides;</li>
+      <li>$\eta \ge 2/a$: $|r| \ge 1$, no convergence; past $2/a$ the iterates diverge geometrically.</li>
+    </ul>
+
+    <p>So the learning rate does not have a natural scale of its own. What matters is the dimensionless product $\eta a$, the step size measured in units of the curvature. A learning rate of 0.1 is timid on a loss with curvature 1 and explosive on a loss with curvature 50. This is the first reason the learning rate matters so much: the same number means different things on different problems, and the safe region ends at a hard wall, $\eta a = 2$, not a gentle slope.</p>
+
+    <div class="check"><p>Suppose you rescale the loss, training on $L' = 10\,L$ (for example by summing instead of averaging over a batch of 10). What happens to the largest stable learning rate?</p>
+      <details><summary>Show answer</summary><p>Every curvature is multiplied by 10, so the wall at $\eta = 2/a$ moves to $2/(10a)$: the largest stable learning rate shrinks tenfold. The gradient is also ten times larger, so $\eta\nabla L'$ with the old $\eta$ is a ten-times-longer step. This is why switching between sum and mean reductions without adjusting $\eta$ can turn a working training run into a diverging one.</p></details></div>
+
+    <h2><span class="num">4</span>Many directions at once</h2>
+
+    <p>A real loss has curvature that depends on direction. Near a minimum, any twice-differentiable loss looks like a quadratic (that is its second-order Taylor expansion, with the gradient term zero at the minimum), so it pays to understand the quadratic case completely:</p>
+
+    <div class="eq">$$L(\theta) = \tfrac12\,\theta^{\top} H\,\theta, \qquad \nabla L(\theta) = H\theta ,$$
+      <p class="gloss">a bowl with its minimum at the origin, whose curvature in every direction is encoded in the symmetric positive-definite matrix $H$.</p></div>
+
+    <p>Here $H \in \mathbb{R}^{d\times d}$ is the Hessian, symmetric because mixed partial derivatives commute, and positive definite because we are at a minimum of a bowl. Our running example $x^2 + 4y^2$ is this form with $H = \mathrm{diag}(2, 8)$: curvature 2 along $x$ and 8 along $y$. The gradient formula follows from differentiating $\tfrac12\theta^\top H\theta$ and using $H = H^\top$. Plugging it into the update:</p>
+
+    <div class="derivation" data-stepwise>
+      <div class="step"><div>$$\theta_{k+1} = \theta_k - \eta H\theta_k = (I - \eta H)\,\theta_k$$</div><div class="why">update rule with $\nabla L = H\theta$</div></div>
+      <div class="step"><div>$$H = Q\Lambda Q^{\top},\quad Q^\top Q = I,\quad \Lambda = \mathrm{diag}(\lambda_1,\dots,\lambda_d)$$</div><div class="why">spectral theorem: a symmetric matrix has an orthonormal eigenbasis</div></div>
+      <div class="step"><div>$$z_k := Q^{\top}\theta_k \;\Rightarrow\; z_{k+1} = Q^{\top}(I - \eta Q\Lambda Q^{\top})\,Q z_k = (I - \eta\Lambda)\,z_k$$</div><div class="why">change coordinates to the eigenbasis; $Q^\top Q = I$ cancels</div></div>
+      <div class="step"><div>$$z_{k,i} = (1 - \eta\lambda_i)^{k}\, z_{0,i}\quad\text{for each } i$$</div><div class="why">$I - \eta\Lambda$ is diagonal, so the coordinates evolve independently</div></div>
+    </div>
+
+    <p>In the eigenbasis of the Hessian, gradient descent is $d$ separate copies of the one-dimensional problem from the last section, one per eigenvector, each with its own curvature $\lambda_i$ and its own multiplier $r_i = 1 - \eta\lambda_i$. They share only one thing, and it is the thing that causes all the trouble: the same $\eta$.</p>
+
+    <p>Two consequences follow at once. First, for the whole vector to converge, every multiplier needs $|1 - \eta\lambda_i| < 1$, and the binding one is the largest eigenvalue:</p>
+
+    <div class="eq">$$0 < \eta < \frac{2}{\lambda_{\max}} .$$
+      <p class="gloss">The steepest direction alone sets the ceiling on the learning rate.</p></div>
+
+    <p>Second, the overall speed is set by the slowest coordinate, $\max_i |1 - \eta\lambda_i|$, and that is usually the flattest direction, $|1 - \eta\lambda_{\min}|$. Pushing $\eta$ up speeds the flat direction but eventually makes the steep one oscillate and then explode. The best you can do is to balance the two extremes. The function $|1 - \eta\lambda_{\min}|$ decreases in $\eta$ (in the useful range) and $|1-\eta\lambda_{\max}|$ increases once $\eta > 1/\lambda_{\max}$, so the maximum of the two is smallest where they are equal:</p>
+
+    <div class="derivation" data-stepwise>
+      <div class="step"><div>$$1 - \eta\lambda_{\min} = \eta\lambda_{\max} - 1$$</div><div class="why">the flat direction still on the near side, the steep one on the far side, equal sizes</div></div>
+      <div class="step"><div>$$\eta^{\star} = \frac{2}{\lambda_{\min} + \lambda_{\max}}$$</div><div class="why">solve for $\eta$</div></div>
+      <div class="step"><div>$$r^{\star} = 1 - \frac{2\lambda_{\min}}{\lambda_{\min}+\lambda_{\max}} = \frac{\lambda_{\max} - \lambda_{\min}}{\lambda_{\max}+\lambda_{\min}} = \frac{\kappa - 1}{\kappa + 1}$$</div><div class="why">substitute, then divide through by $\lambda_{\min}$; $\kappa = \lambda_{\max}/\lambda_{\min}$</div></div>
+    </div>
+
+    <p>The number $\kappa = \lambda_{\max}/\lambda_{\min}$ is the <strong>condition number</strong> of $H$: how much more curved the steepest direction is than the flattest. It is the only thing the best achievable rate depends on. For our bowl, $\kappa = 8/2 = 4$, so $\eta^\star = 2/10 = 1/5$ and $r^\star = 3/5$. Here is what three learning rates do from $\theta_0 = (9, 9)$, where each coordinate is simply multiplied by its own factor:</p>
+
+    <div class="tablewrap"><table>
+      <thead><tr><th>$\eta$</th><th class="n">$x$ factor $1-2\eta$</th><th class="n">$y$ factor $1-8\eta$</th><th class="n">$\theta_1$</th><th class="n">$\theta_2$</th><th>what happens</th></tr></thead>
+      <tbody>
+        <tr><td>$1/10$</td><td class="n">$4/5$</td><td class="n">$1/5$</td><td class="n">(36/5, 9/5)</td><td class="n">(144/25, 9/25)</td><td>$y$ collapses, $x$ crawls</td></tr>
+        <tr><td>$1/5$</td><td class="n">$3/5$</td><td class="n">$-3/5$</td><td class="n">(27/5, −27/5)</td><td class="n">(81/25, 81/25)</td><td>both shrink by 3/5; $y$ zigzags</td></tr>
+        <tr><td>$1/4$</td><td class="n">$1/2$</td><td class="n">$-1$</td><td class="n">(9/2, −9)</td><td class="n">(9/4, 9)</td><td>$x$ converges, $y$ bounces forever</td></tr>
+      </tbody>
+    </table></div>
+
+    <p>The last row sits exactly on the wall $\eta = 2/\lambda_{\max} = 2/8$. The $x$ coordinate is happily converging at rate $1/2$, faster than in either other row, while $y$ never gets closer. A learning rate that is excellent for one direction is fatal for another, and on a quadratic you can see exactly which direction is at fault.</p>
+
+    <figure class="fig" id="f-2d" data-insight="On a quadratic, gradient descent shrinks each eigen-direction by its own factor 1 − ηλ, so the rate is the worse of the two factors: the steep direction caps η and the flat direction then sets the speed.">
+      <div class="fig-row">
+        <div class="fig-stage sq"><svg id="f-2d-path" role="img" aria-label="Gradient descent path on the contours of x squared plus 4 y squared"></svg></div>
+        <div class="fig-stage sq"><svg id="f-2d-rate" role="img" aria-label="The two factors |1 − 2η| and |1 − 8η| plotted against η, with the current η marked"></svg></div>
+      </div>
+      <div class="fig-bar">
+        <label class="ctl"><span class="sym">η</span> learning rate <input type="range" id="f-2d-eta" min="0.02" max="0.27" step="0.005" value="0.2"><output for="f-2d-eta"></output></label>
+        <span class="btnrow" id="f-2d-cases" aria-label="Cases worth seeing"></span>
+      </div>
+      <figcaption>Move η and watch the path and the two factors together: the path zigzags in exactly the direction whose factor has gone negative, and it stops converging when that factor crosses the stability limit.</figcaption>
+    </figure>
+
+    <p>The right panel is the whole theory of gradient descent on a quadratic in one picture. Each eigen-direction contributes a V-shaped curve $|1 - \eta\lambda_i|$ that touches zero at $\eta = 1/\lambda_i$; the steeper the direction, the narrower its V. The rate is the upper envelope of the V's, and its lowest point is where the narrowest V (the steepest direction) crosses the widest one (the flattest). When $\kappa$ is large, the narrow V forces $\eta$ to be small, and the wide V is then barely below 1.</p>
+
+    <p>How bad does it get? The number of steps needed to shrink the error by a factor $e$ is $1/(-\ln r^{\star})$, and for large $\kappa$, $-\ln\frac{\kappa-1}{\kappa+1} \approx \frac{2}{\kappa}$, so you need roughly $\kappa/2$ steps per factor of $e$. A well-conditioned bowl with $\kappa = 4$ needs about two. A problem with $\kappa = 1000$, which is mild for a neural network, needs about five hundred. The learning rate cannot fix this, because it is a single number trying to serve directions whose curvatures differ by a factor of $\kappa$.</p>
+
+    <div class="check"><p>For $L = x^2 + 4y^2$ you run gradient descent with $\eta = 0.24$, just under the wall at $0.25$. Is that faster or slower than $\eta^\star = 0.2$? Compute both rates.</p>
+      <details><summary>Show answer</summary><p>At $\eta = 0.24$ the factors are $1 - 0.48 = 0.52$ for $x$ and $1 - 1.92 = -0.92$ for $y$, so the rate is $0.92$: much slower than $r^\star = 0.6$. Pushing toward the ceiling helps the flat direction a little and wrecks the steep one, which now spends many steps bouncing between the valley walls. "As large as possible without diverging" is not the best learning rate.</p></details></div>
+
+    <h2><span class="num">5</span>Beyond quadratics: why η &lt; 2/L still guarantees progress</h2>
+
+    <p>Real losses are not quadratics, so the exact multipliers of the last section are a local model, a heuristic away from the minimum. Can we still say anything for certain? Yes, under one assumption that replaces "curvature $\lambda_{\max}$" with a global bound.</p>
+
+    <div class="block def"><span class="label">Assumption (L-smoothness)</span><p>$L$ is twice differentiable and its curvature in every direction is at most $\ell$: for every $\theta$ and every unit vector $u$, $u^{\top}\nabla^2 L(\theta)\,u \le \ell$. (The usual definition asks that the gradient be $\ell$-Lipschitz; for twice-differentiable functions this version is implied by it and is all we need here. I write $\ell$ rather than the customary $L$ to keep it apart from the loss.)</p></div>
+
+    <p>From this assumption we can build a parabola that sits above the loss everywhere, touching it at the current point. Fix $\theta$ and a displacement $\delta$, and restrict $L$ to the line through them: $g(t) = L(\theta + t\delta)$. Then $g'(t) = \nabla L(\theta+t\delta)^\top\delta$ and $g''(t) = \delta^\top \nabla^2 L(\theta+t\delta)\,\delta \le \ell\|\delta\|^2$.</p>
+
+    <div class="derivation" data-stepwise>
+      <div class="step"><div>$$g(1) = g(0) + g'(0) + \tfrac12 g''(s)\ \text{ for some } s\in(0,1)$$</div><div class="why">Taylor's theorem with Lagrange remainder, applied to the one-variable function $g$</div></div>
+      <div class="step"><div>$$L(\theta+\delta) \le L(\theta) + \nabla L(\theta)^\top\delta + \tfrac{\ell}{2}\|\delta\|^2$$</div><div class="why">substitute $g$ and bound $g''(s) \le \ell\|\delta\|^2$ by the assumption</div></div>
+      <div class="step"><div>$$L(\theta - \eta\nabla L) \le L(\theta) - \eta\|\nabla L\|^2 + \tfrac{\ell\eta^2}{2}\|\nabla L\|^2$$</div><div class="why">take the gradient step $\delta = -\eta\nabla L(\theta)$</div></div>
+      <div class="step"><div>$$L(\theta_{k+1}) \le L(\theta_k) - \eta\left(1 - \tfrac{\ell\eta}{2}\right)\|\nabla L(\theta_k)\|^2$$</div><div class="why">factor out $\eta\|\nabla L\|^2$</div></div>
+    </div>
+
+    <p>This is the <strong>descent lemma</strong>, and it is a proved statement under the assumption. The guaranteed decrease $\eta(1 - \ell\eta/2)\|\nabla L\|^2$ is positive exactly when $0 < \eta < 2/\ell$, the same wall as before with $\lambda_{\max}$ replaced by the worst curvature anywhere. It is largest at $\eta = 1/\ell$, where it equals $\|\nabla L\|^2/(2\ell)$. It does not need convexity: the loss can have bumps and saddles, and each step still goes down as long as the gradient is not zero.</p>
+
+    <figure class="fig" id="f-bound" data-insight="The curvature bound puts a parabola above the loss that touches it at the current point; any step with η &lt; 2/ℓ lands below the starting height on that parabola, so the loss, which lies under it, must have dropped.">
+      <div class="fig-stage"><svg role="img" aria-label="A non-convex loss curve, the quadratic upper bound at the current point, and where a gradient step lands on each"></svg></div>
+      <div class="fig-bar">
+        <label class="ctl"><span class="sym">η·ℓ</span> step in units of 1/ℓ <input type="range" id="f-bound-eta" min="0.1" max="3" step="0.05" value="1"><output for="f-bound-eta"></output></label>
+        <span class="btnrow" id="f-bound-cases" aria-label="Cases worth seeing"></span>
+      </div>
+      <figcaption>Drag the current point and change the step. Below 2/ℓ the step lands under the dotted starting height on the bound, and the loss sits lower still; past 2/ℓ the bound promises nothing, though the loss may still happen to drop.</figcaption>
+    </figure>
+
+    <p>The figure also shows how loose the guarantee can be. Past $2/\ell$ the bound is above the start, yet the actual loss often still decreases, because the curvature along this particular step is much smaller than the worst case $\ell = 3/2$ used to build the bound. The lemma is a sufficient condition. In deep learning, $\ell$ is unknown and varies over the course of training, which is why practitioners find a learning rate by trying values (often on a logarithmic grid) rather than by computing $2/\ell$. The theory tells you what you are searching for: the largest step that the steepest directions tolerate.</p>
+
+    <h2><span class="num">6</span>Momentum: averaging away the zigzag</h2>
+
+    <p>Go back to the narrow valley. With the learning rate pinned below $2/\lambda_{\max}$ by the steep direction, the gradient steps along the steep direction flip sign every iteration (the factor $1 - \eta\lambda_{\max}$ is negative), while along the flat direction they all point the same way and are tiny. The information we need is already in the sequence of gradients: the component that keeps flipping is noise to be ignored, the component that keeps agreeing is the direction we want to travel. A single gradient can't tell them apart. A running average of recent gradients can.</p>
+
+    <p>That is the idea of <strong>momentum</strong>, in its classical "heavy ball" form. Keep a velocity vector $v$, the same shape as $\theta$, initialised to zero, and update both:</p>
+
+    <div class="eq">$$v_{k+1} = \beta\,v_k + \nabla L(\theta_k), \qquad \theta_{k+1} = \theta_k - \eta\, v_{k+1}.$$
+      <p class="gloss">The velocity keeps a fraction $\beta$ of itself and adds the new gradient; the parameters move along the velocity.</p></div>
+
+    <p>The new constant $\beta \in [0, 1)$ is the momentum coefficient; $\beta = 0$ gives back plain gradient descent. Unrolling the first equation from $v_0 = 0$ shows what the velocity is:</p>
+
+    <div class="eq">$$v_{k+1} = \nabla L(\theta_k) + \beta\,\nabla L(\theta_{k-1}) + \beta^2\,\nabla L(\theta_{k-2}) + \dots + \beta^k\,\nabla L(\theta_0).$$
+      <p class="gloss">A sum of all past gradients, each discounted by $\beta$ for every step of age.</p></div>
+
+    <p>Now compute what this does to the two kinds of component, with $\beta = 1/2$. If the gradient component is $+1$ every step, the velocity goes $1,\ 3/2,\ 7/4,\ 15/8,\ 31/16, \dots$, heading for $1 + \beta + \beta^2 + \dots = 1/(1-\beta) = 2$. If it alternates $+1, -1, +1, \dots$, the velocity goes $1,\ -1/2,\ 3/4,\ -5/8,\ 11/16, \dots$, whose size heads for $1 - \beta + \beta^2 - \dots = 1/(1+\beta) = 2/3$. Momentum has doubled the consistent component and shrunk the oscillating one by a third. The ratio between the two treatments is $(1+\beta)/(1-\beta)$: 3 at $\beta = 1/2$, and 19 at the commonly used $\beta = 0.9$.</p>
+
+    <figure class="fig" id="f-vel" data-insight="The velocity is a discounted sum of past gradients: when they agree the terms pile up to 1/(1−β), and when they alternate they cancel down to 1/(1+β), so momentum amplifies the steady direction and damps the oscillating one.">
+      <div class="fig-row">
+        <div class="fig-stage"><svg id="f-vel-agree" role="img" aria-label="Past gradients that all agree, each shrunk by beta to the power of its age, and their sum"></svg></div>
+        <div class="fig-stage"><svg id="f-vel-alt" role="img" aria-label="Past gradients that alternate in sign, each shrunk by beta to the power of its age, and their sum"></svg></div>
+      </div>
+      <div class="fig-bar">
+        <label class="ctl"><span class="sym">β</span> momentum <input type="range" id="f-vel-beta" min="0" max="0.8" step="0.05" value="0.8"><output for="f-vel-beta"></output></label>
+        <span class="btnrow" id="f-vel-cases" aria-label="Cases worth seeing"></span>
+      </div>
+      <figcaption>Raise β and follow each chain of pieces to where it settles: on the left they keep stacking up past the plain step of 1, on the right each piece undoes most of the last.</figcaption>
+    </figure>
+
+    <p>This is a heuristic picture: in a real run the gradients are neither exactly constant nor exactly alternating, and they change because $\theta$ moves. But it shows why momentum helps in exactly the situation where gradient descent is slow. The rigorous version comes next, and it gives a surprisingly clean answer.</p>
+
+    <h2><span class="num">7</span>Momentum on the quadratic, exactly</h2>
+
+    <p>Return to $L = \tfrac12\theta^\top H\theta$. The momentum update is linear in $(\theta, v)$, and changing to the Hessian's eigenbasis decouples it exactly as before (the same $Q^\top$ multiplies both equations), so we can study one eigen-direction with curvature $\lambda$, coordinate $x$ and velocity $v$. Eliminating the velocity gives a recurrence in $x$ alone:</p>
+
+    <div class="derivation" data-stepwise>
+      <div class="step"><div>$$x_{k+1} = x_k - \eta\,(\beta v_k + \lambda x_k)$$</div><div class="why">substitute $v_{k+1} = \beta v_k + \lambda x_k$ into the position update</div></div>
+      <div class="step"><div>$$\eta v_k = x_{k-1} - x_k$$</div><div class="why">the position update one step earlier, rearranged</div></div>
+      <div class="step"><div>$$x_{k+1} = (1 + \beta - \eta\lambda)\,x_k - \beta\,x_{k-1}$$</div><div class="why">replace $\eta\beta v_k$ by $\beta(x_{k-1} - x_k)$ and collect terms</div></div>
+      <div class="step"><div>$$z^2 - (1 + \beta - \eta\lambda)\,z + \beta = 0$$</div><div class="why">try $x_k = z^k$: a linear recurrence is solved by powers of the roots of its characteristic polynomial</div></div>
+    </div>
+
+    <p>The middle line has a physical reading that gives the method its name: the new position is a gradient step plus $\beta(x_k - x_{k-1})$, a fraction of the previous displacement, like a heavy ball rolling on the loss surface that keeps some of its velocity. The last line is where the analysis happens. Each eigen-direction behaves like $c_1 z_1^k + c_2 z_2^k$, where $z_1, z_2$ are the two roots, so its rate is $\max(|z_1|, |z_2|)$.</p>
+
+    <p>Here is the key observation, and it is what the <span class="c-purple">momentum</span> runs in the figures below are showing. The product of the two roots is the constant term, $z_1 z_2 = \beta$, whatever $\lambda$ is. When the discriminant $(1+\beta-\eta\lambda)^2 - 4\beta$ is negative, the roots are complex conjugates of equal size, so each has size exactly $\sqrt\beta$. In that regime the rate does not depend on the curvature at all. The flat direction and the steep direction converge at the same speed, $\sqrt\beta$, which is precisely what gradient descent could not achieve.</p>
+
+    <p>So choose $\eta$ and $\beta$ so that every curvature in $[\lambda_{\min}, \lambda_{\max}]$ lands in that regime. The discriminant condition is $|1 + \beta - \eta\lambda| \le 2\sqrt\beta$, and $1 + \beta - \eta\lambda$ decreases as $\lambda$ grows, so it is enough to place the two extremes on the boundary, with $s = \sqrt\beta$:</p>
+
+    <div class="derivation" data-stepwise>
+      <div class="step"><div>$$1 + s^2 - \eta\lambda_{\min} = 2s, \qquad 1 + s^2 - \eta\lambda_{\max} = -2s$$</div><div class="why">flattest direction at the upper edge, steepest at the lower edge</div></div>
+      <div class="step"><div>$$\eta(\lambda_{\max} - \lambda_{\min}) = 4s, \qquad \eta(\lambda_{\max} + \lambda_{\min}) = 2(1 + s^2)$$</div><div class="why">subtract the two equations; add them</div></div>
+      <div class="step"><div>$$\frac{1+s^2}{2s} = \frac{\kappa+1}{\kappa-1}$$</div><div class="why">divide the second by the first; divide top and bottom by $\lambda_{\min}$</div></div>
+      <div class="step"><div>$$s = \frac{(\kappa+1) - 2\sqrt\kappa}{\kappa - 1} = \frac{(\sqrt\kappa - 1)^2}{(\sqrt\kappa-1)(\sqrt\kappa+1)} = \frac{\sqrt\kappa - 1}{\sqrt\kappa + 1}$$</div><div class="why">smaller root of $s^2 - 2s\frac{\kappa+1}{\kappa-1} + 1 = 0$ (the other is $1/s > 1$); then factor</div></div>
+      <div class="step"><div>$$\beta^\star = \left(\frac{\sqrt\kappa-1}{\sqrt\kappa+1}\right)^2,\qquad \eta^\star = \frac{4}{(\sqrt{\lambda_{\max}} + \sqrt{\lambda_{\min}})^2}$$</div><div class="why">$\beta = s^2$; for $\eta$, substitute $s$ into $\eta = 4s/(\lambda_{\max}-\lambda_{\min})$ and simplify</div></div>
+    </div>
+
+    <p>The rate is $\sqrt{\beta^\star} = \frac{\sqrt\kappa-1}{\sqrt\kappa+1}$. Compare it with gradient descent's best, $\frac{\kappa-1}{\kappa+1}$: the formula is the same with $\kappa$ replaced by $\sqrt\kappa$. Following the same logarithm estimate as before, momentum needs about $\sqrt\kappa/2$ steps per factor of $e$ instead of $\kappa/2$. At $\kappa = 100$ that is about 5 steps instead of 50; at $\kappa = 10^4$, about 50 instead of 5,000.</p>
+
+    <p>Check it on our bowl, where $\lambda_{\min} = 2$, $\lambda_{\max} = 8$, $\kappa = 4$, $\sqrt\kappa = 2$. The formulas give $s = 1/3$, $\beta^\star = 1/9$ and $\eta^\star = 4/(\sqrt8+\sqrt2)^2 = 4/(3\sqrt2)^2 = 4/18 = 2/9$. In the flat direction the characteristic polynomial is $z^2 - (1 + \tfrac19 - \tfrac49)z + \tfrac19 = z^2 - \tfrac23 z + \tfrac19 = (z - \tfrac13)^2$. In the steep direction it is $z^2 - (1 + \tfrac19 - \tfrac{16}{9})z + \tfrac19 = (z + \tfrac13)^2$. Both directions have the root $1/3$ in size, against $3/5$ for the best plain gradient descent. Running it from $(9, 9)$ with $v_0 = 0$:</p>
+
+    <div class="tablewrap"><table>
+      <thead><tr><th>step $k$</th><th class="n">GD, $\eta = 1/5$</th><th class="n">distance</th><th class="n">momentum, $\eta = 2/9$, $\beta = 1/9$</th><th class="n">distance</th></tr></thead>
+      <tbody>
+        <tr><td>0</td><td class="n">(9, 9)</td><td class="n">12.73</td><td class="n">(9, 9)</td><td class="n">12.73</td></tr>
+        <tr><td>1</td><td class="n">(27/5, −27/5)</td><td class="n">7.64</td><td class="n">(5, −7)</td><td class="n">8.60</td></tr>
+        <tr><td>2</td><td class="n">(81/25, 81/25)</td><td class="n">4.58</td><td class="n">(7/3, 11/3)</td><td class="n">4.35</td></tr>
+        <tr><td>3</td><td class="n">(243/125, −243/125)</td><td class="n">2.75</td><td class="n">(1, −5/3)</td><td class="n">1.94</td></tr>
+        <tr><td>6</td><td class="n"></td><td class="n">0.594</td><td class="n">(5/81, 1/9)</td><td class="n">0.127</td></tr>
+        <tr><td>10</td><td class="n"></td><td class="n">0.077</td><td class="n"></td><td class="n">0.0025</td></tr>
+      </tbody>
+    </table></div>
+
+    <p>Work the first step by hand to see the mechanism: the gradient at $(9,9)$ is $(18, 72)$, the velocity becomes $(18, 72)$, and the step is $\tfrac29(18, 72) = (4, 16)$, landing at $(5, -7)$. On step one momentum has nothing to remember, so it is just gradient descent with a larger $\eta$, and it actually does worse than the tuned plain method (8.60 against 7.64). From step two the remembered velocity starts cancelling the $y$ oscillation, and by step ten momentum is thirty times closer. A double root also means the error behaves like $(a + bk)(1/3)^k$ rather than a pure power, which is why it takes a couple of steps before the faster rate shows.</p>
+
+    <p>The gentle bowl $\kappa = 4$ understates the effect. In the figure below, the valley is stretched to $x^2 + 25y^2$, so $\lambda = 2$ and $50$ and $\kappa = 25$. Plain gradient descent at its best learning rate $\eta = 2/52 = 1/26$ has rate $24/26 \approx 0.92$. Tuned momentum has $\sqrt\kappa = 5$, so $\beta^\star = (4/6)^2 = 4/9$, $\eta^\star = 4/(\sqrt{50}+\sqrt2)^2 = 4/72 = 1/18$, and rate $2/3$. Predict before you look: $\eta = 1/18$ is larger than $2/50$, the stability wall of plain gradient descent on this valley. What should happen if you use that learning rate without momentum?</p>
+
+    <figure class="fig" id="f-mom" data-insight="On the same narrow valley, tuned momentum shrinks the distance to the minimum by about 2/3 per step against plain gradient descent's 12/13, even though its first few steps swing wider across the valley.">
+      <div class="fig-stage"><svg id="f-mom-path" role="img" aria-label="Paths of plain gradient descent and momentum on the valley x squared plus 25 y squared"></svg></div>
+      <div class="fig-stage"><svg id="f-mom-err" role="img" aria-label="Distance to the minimum against step number, on a log scale, for both methods"></svg></div>
+      <div class="fig-bar">
+        <label class="ctl"><span class="sym">β</span> momentum <input type="range" id="f-mom-beta" min="0" max="0.95" step="0.01" value="0.44"><output for="f-mom-beta"></output></label>
+        <label class="ctl"><span class="sym">η</span> learning rate (momentum) <input type="range" id="f-mom-eta" min="0.01" max="0.12" step="0.001" value="0.056"><output for="f-mom-eta"></output></label>
+        <span class="btnrow"><button class="btn" id="f-mom-play">Play</button><button class="btn ghost" id="f-mom-step">Step</button><button class="btn ghost" id="f-mom-reset">Reset</button></span>
+        <span class="btnrow" id="f-mom-cases" aria-label="Cases worth seeing"></span>
+      </div>
+      <figcaption>Press Play and compare the slopes of the two lines below the paths. Plain gradient descent keeps its best learning rate throughout; only the momentum run follows the sliders.</figcaption>
+    </figure>
+
+    <p>With $\beta = 0$ and $\eta = 1/18$, the steep direction's factor is $1 - 50/18 \approx -1.78$, and the run explodes. Add $\beta = 4/9$ and the same learning rate converges fast. This is the stability side of momentum: the heavy-ball recurrence is stable for $0 < \eta\lambda < 2(1+\beta)$ (you can check this from the characteristic polynomial: a real root reaches $-1$ when $1 + (1+\beta-\eta\lambda) + \beta = 0$), so momentum raises the ceiling on the learning rate by a factor of $1 + \beta$. Larger steps in the flat direction, without the steep direction blowing up.</p>
+
+    <h2><span class="num">8</span>What momentum doesn't fix</h2>
+
+    <p>The "too much momentum" preset shows the first limitation. With $\beta = 0.9$ every direction that is in the complex-root regime converges at rate $\sqrt{0.9} \approx 0.95$, no matter how easy it would have been. The ball overshoots the valley floor and spirals in, and directions that plain gradient descent would have finished in a few steps now ring for dozens. Momentum trades curvature-dependence for a floor of $\sqrt\beta$ on the rate, and that trade only pays when $\beta$ is matched to the conditioning. On a real network, $\kappa$ is unknown and changes during training, so $\beta = 0.9$ is a reasonable default rather than a derived optimum, and $\eta$ still has to be tuned with it in mind.</p>
+
+    <p>The second limitation is that the derivation was for a quadratic. Far from a minimum, the Hessian changes from step to step, the eigen-directions rotate, and the clean decoupling is gone. The optimal-rate statement is a theorem about quadratics and, by the local quadratic approximation, a heuristic about smooth losses near a well-behaved minimum. Heavy-ball momentum carries no general guarantee of acceleration on arbitrary convex functions; there is a closely related variant, Nesterov's accelerated gradient, which evaluates the gradient at a look-ahead point $\theta_k - \eta\beta v_k$ and does come with such a guarantee for smooth convex functions. That deserves its own lesson.</p>
+
+    <p>The third is noise. With minibatch gradients, the velocity also averages gradient noise over roughly $1/(1-\beta)$ steps, which is part of why momentum helps in practice, but it also means a stale velocity can carry the parameters in a direction that the current gradient no longer supports. And momentum, like plain gradient descent, uses one learning rate for every direction. It accelerates the slow directions by remembering, not by measuring their curvature. Methods that estimate a separate scale per coordinate, such as RMSProp and Adam, attack the conditioning problem from the other side, and the cleanest way to understand them is as a cheap, diagonal attempt to make $\kappa$ smaller.</p>
+
+    <h2><span class="num">✓</span>Check your understanding</h2>
+
+    <div class="check"><p>A loss has Hessian eigenvalues between $\lambda_{\min} = 1$ and $\lambda_{\max} = 9$ near its minimum. Find the best learning rate and rate for plain gradient descent, and the best $(\eta, \beta)$ and rate for heavy-ball momentum.</p>
+      <details><summary>Show answer</summary><p>$\kappa = 9$. Gradient descent: $\eta^\star = 2/(1+9) = 1/5$, rate $(9-1)/(9+1) = 4/5$. Momentum: $\sqrt\kappa = 3$, rate $s = (3-1)/(3+1) = 1/2$, $\beta^\star = 1/4$, $\eta^\star = 4/(3+1)^2 = 1/4$. Check the steep direction: $1 + \tfrac14 - \tfrac94 = -1$, and $z^2 + z + \tfrac14 = (z+\tfrac12)^2$, a double root of size $1/2$. To shrink the error a thousandfold, gradient descent needs about $\ln 1000/\ln(5/4) \approx 31$ steps and momentum about $\ln 1000/\ln 2 \approx 10$.</p></details></div>
+
+    <div class="check"><p>Find the flaw: "Momentum lets you use a larger learning rate, so it is just gradient descent with a bigger $\eta$."</p>
+      <details><summary>Show answer</summary><p>On the very first step the two do coincide ($v_1 = \nabla L(\theta_0)$). After that they don't. Plain gradient descent with a bigger $\eta$ multiplies every direction by $1 - \eta\lambda$, so a bigger $\eta$ speeds the flat direction and destabilises the steep one, and its best rate is stuck at $(\kappa-1)/(\kappa+1)$. Momentum's second-order recurrence gives each direction two roots whose product is $\beta$, which lets flat and steep directions share the same rate $\sqrt\beta$. No choice of $\eta$ alone can do that.</p></details></div>
+
+    <div class="check"><p>Predict, then check in the last figure: with the momentum learning rate fixed at $1/18$, slowly raise $\beta$ from 0. At what $\beta$ does the run stop diverging?</p>
+      <details><summary>Show answer</summary><p>Stability needs $\eta\lambda_{\max} < 2(1+\beta)$, that is $50/18 < 2(1+\beta)$, so $\beta > 25/18 - 1 = 7/18 \approx 0.39$. Below that the steep direction explodes; just above it the run converges, slowly at first, and the speed is best at $\beta = 4/9 \approx 0.44$.</p></details></div>
+
+    <p class="roadmap">Where this leads: the whole story of this lesson is that one learning rate has to serve directions with very different curvature, and the condition number $\kappa$ measures how badly. Momentum improves the dependence from $\kappa$ to $\sqrt\kappa$ by remembering past gradients. The natural next questions are how stochastic minibatch noise changes these conclusions, and how adaptive methods like Adam try to shrink $\kappa$ itself by rescaling each coordinate.</p>
+  </main>
+</div>
+<pre id="__errors"></pre><pre id="__selftest"></pre>
+</body>
+</html>
