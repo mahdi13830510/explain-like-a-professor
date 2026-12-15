@@ -43,19 +43,22 @@
 
     <p class="roadmap">What this part covers, what it assumes you know, and what the next part covers. If the lesson follows the student's course material, say so here once, briefly; never cite slides or pages in the body text.</p>
 
-    <!-- ===== One <h2> per major idea. Usually open with a figure; aim for one figure per idea (8–15 per part). See references/figures.md. ===== -->
+    <!-- ===== One <h2> per major idea. A figure for every insight that can be seen (references/figures.md): plan the insights first, never fill a quota. ===== -->
     <h2><span class="num">1</span>THE PROBLEM</h2>
     <p>Prose that poses the question the figure answers. Introduce colours by using them: the <span class="c-blue">point we drag</span> and its <span class="c-amber">tangent line</span>. Define every symbol where it first appears: $f(x)$ is …</p>
 
-    <!-- Figure: the drawing, an optional control bar, a short caption. Labels go ON the drawing (F.label, F.endLabel, F.val).
-         No legend, no side panel, no title, no "try this" list, no stat tiles with sentences. Code lives in widgets.js. -->
-    <figure class="fig" id="w-example">
+    <!-- Figure: data-insight is the one sentence the picture must make visible. Then the drawing, a control bar, a short caption.
+         Label one or two objects on the drawing (F.label, F.endLabel, F.val); three or more series get a legend (F.legend) or a .key.
+         Controls show symbol, meaning and value; presets jump to the cases worth seeing. No side panel, no title, no "try this" list.
+         Code lives in widgets.js. -->
+    <figure class="fig" id="w-example" data-insight="The tangent is flat exactly where the curve stops rising and starts falling, but flat does not always mean a turn.">
       <div class="fig-stage sq"><svg role="img" aria-label="A curve with a draggable point and its tangent line"></svg></div>
       <div class="fig-bar">
-        <label class="ctl">a <input type="range" id="w-a" min="0.2" max="2" step="0.01" value="1"><output for="w-a"></output></label>
+        <label class="ctl"><span class="sym">a</span> steepness <input type="range" id="w-a" min="0.2" max="2" step="0.01" value="1"><output for="w-a"></output></label>
         <div class="seg" id="w-mode" role="group" aria-label="Function"><button data-v="sq" class="on">x²</button><button data-v="cube">x³</button></div>
+        <span class="btnrow" id="w-cases" aria-label="Cases worth seeing"></span>
       </div>
-      <figcaption>Drag the point along the curve. The tangent is flat exactly where the curve turns around.</figcaption>
+      <figcaption>Drag the point along the curve. The tangent is flat where the curve turns around, and on x³ it is also flat at a point where nothing turns.</figcaption>
     </figure>
 
     <p>Prose after the figure says what the student just saw and why it has to be that way, then generalises.</p>
@@ -79,7 +82,7 @@
     </div>
 
     <!-- Static figure: a diagram that does not move. Build it from .dg-box / .dg-t / .dg-s / .dg-h and the colour tokens. -->
-    <figure class="static">
+    <figure class="static" data-insight="ONE SENTENCE: what the reader should see in this diagram that the prose alone would not show">
       <div class="fig-stage"><svg viewBox="0 0 720 150" role="img" aria-label="DESCRIBE THE DIAGRAM">
         <defs><marker id="dg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--faint)"/></marker></defs>
         <text class="dg-h" x="24" y="24">PIPELINE</text>
