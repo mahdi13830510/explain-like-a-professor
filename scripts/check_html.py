@@ -86,8 +86,9 @@ def main():
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import lint_prose
     ok &= lint_prose.lint(page)
-    print("\nALL CHECKS PASSED" if ok else "\nSOME CHECKS FAILED")
+    print("\nALL CHECKS PASSED (page loads, renders, self-tests pass; claims not yet verified)" if ok else "\nSOME CHECKS FAILED")
     print(f"next  python3 {Path(__file__).resolve().parent / 'figure_review.py'} {page}   (then Read every figure sheet)")
+    print(f"next  python3 {Path(__file__).resolve().parent / 'claim_audit.py'} {page} --out <ledger.md>   (then give every claim a source; passing these checks does not mean the sentences are true)")
     sys.exit(0 if ok else 1)
 
 if __name__ == "__main__":

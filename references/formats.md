@@ -218,6 +218,9 @@ Verify it with the same checker.
 - [ ] The teaching is complete: problem, components, derivations, examples, limits, connections.
 - [ ] Figures: one per insight that can be seen, each with a `data-insight`; mechanism, not only results; every mark labelled or in a legend; named controls and presets; every figure reviewed with `figure_review.py` (or each PNG read), weak ones rebuilt or deleted.
 - [ ] The prose never narrates the student's material (slides, pages, notes, code lines), and `lint_prose.py` reports no FAIL.
+- [ ] Claim ledger complete: `scripts/claim_audit.py` run on every page, and every NUM, CMP, CAUSE, FIG, GEN, ANS and INSIGHT row has a source (computation, figure state, derivation step, solved exercise, retrieved citation) and a status. No row is left unchecked because it "obviously" holds.
+- [ ] `lint_prose.py` figurative, vague-quantity, compressed-derivation and used-before-defined warnings each resolved: rewritten, or kept with a reason you could state.
+- [ ] Pages written by subagents audited by you against their code before delivery (SKILL.md, "Delegating").
 - [ ] You looked at the output yourself (screenshots or page renders) before saying it's done.
 - [ ] Delivered with the path, how to open it, and anything not rendered stated plainly.
 

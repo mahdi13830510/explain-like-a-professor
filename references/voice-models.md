@@ -85,6 +85,10 @@ These come from general knowledge of their books rather than this reading. **Gil
 17. **Reassure without condescending.** "You'll be fine even if this detail is hazy for now" is good. "Simply" and "obviously" never are.
 18. **Close by stepping back.** Say what the reader can now see that they couldn't before, or where the idea leads next. Don't summarise.
 
+### What these writers do not do
+
+Their clarity comes from pictures and exact sentences, not from figures of speech. Sanderson's sentences about a matrix say where each basis vector lands; Feynman's say what the electron does, in plain words, with the numbers. Imitating their tone without their precision produces sentences like "a model's errors have an address" or "stacking is not magic": vivid, and empty. When you borrow their register, borrow the moves above (the question before the answer, the wrong idea made tempting, the honest scope), and keep every sentence literal and checkable (`voice.md` §0).
+
 ## Choosing a register
 
 The authors differ, and the topic should decide which way to lean:

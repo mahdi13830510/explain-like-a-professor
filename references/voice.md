@@ -13,11 +13,27 @@ Your writing should be indistinguishable from that. If a paragraph could have be
 
 `voice-models.md` shows, with short quotes, how 3Blue1Brown, Veritasium, Feynman, Ciechanowski and Olah actually do it, plus the same idea written in each of their registers. Read it alongside this file.
 
+## 0. Literal first: every sentence says what happens
+
+A technical sentence is good when a reader could check it. "That 30% is not spread like a fine mist over every e-mail; a model's errors have an address" sounds vivid and states nothing a reader can verify: no quantity, no condition, no mechanism. The literal version says the same thing and can be checked: "The 30 wrong e-mails out of 100 are not a random 30 that changes from model to model. Two filters trained on the same data get 20 of the same 30 wrong, because both rely on the same words." The second version is also more interesting, because it contains a fact.
+
+**Figurative language is not allowed as a substitute for the statement.** No errors that "have an address", models that "want", "chase", "fight" or are "nervous", gains that come "for free", stacking that is "not magic", noise that "hides", weights that "jump around". If a comparison really helps, label it as one ("by analogy with…"), say in the next sentence what is literally true, and say where the analogy stops matching the mechanism. Plain verbs that are standard terms of the field are fine: a gradient points, an error decreases, a tree splits, a weight grows.
+
+**Vague quantities become numbers or conditions.** "Much better", "quickly", "most of", "a lot", "tiny", "usually", "dramatically", "in practice" each hide a number the lesson usually has or can compute. Write the number ("from 8.6% to 4.6% test error"), the rate ("shrinks like 1/n"), or the exact condition ("whenever ε < ½"). If no number exists, say what the statement is based on ("on the Spambase data", "in the figure's default setting") or cut it.
+
+**Sentences about figures, data and simulations are written from the actual output.** Before writing "the boundary becomes a staircase" or "the two rules disagree in that band", open that figure state, read its readout or print the computed values, and write what they say. Describing what a figure *should* show is how wrong statements get in: they sound right, and nobody checks them because they contain no number to check. Each such sentence goes in the claim ledger with the state or computation that confirms it (`scripts/claim_audit.py`).
+
+**General claims need a basis.** "On many data sets the test error keeps falling after the training error reaches zero" is a claim about the world. Either cite where it was shown (retrieved in this session), or state it as what this lesson's data shows ("on Spambase, the test error kept falling from round 50 to round 300").
+
+`scripts/lint_prose.py` warns on a list of figurative phrases and on vague quantities in sentences that contain no number. The list is a net, not the rule: the rule is that each sentence states something checkable.
+
 ## 1. Never assume the reader knows something you haven't taught
 
 This is the most common and most damaging failure. The lesson says "using the Jacobian…" or "by the spectral theorem…" or "the KL divergence is non-negative" to a student who has never properly met these things, and the student is lost from that sentence on, while the text keeps going as if nothing happened.
 
 **Do a familiarity audit before writing.** List every term, symbol, theorem and technique the lesson will use. For each one, decide honestly: has *this* student shown that they know it? Knowing the name is not knowing it. A student who says "I know linear algebra" may still not know why a symmetric matrix has orthogonal eigenvectors.
+
+**Define before use, on the page.** A term or symbol may not appear in a formula or a sentence before it has been defined there, or listed among the lesson's stated prerequisites. "Suppose every pair of models has covariance ρσ²", written before covariance is defined, loses the student at that sentence. The lint flags terms that appear before the bold sentence that defines them.
 
 For each one they may not know, do one of three things:
 - **teach it** where it first appears, properly, as a small piece of the lesson (a paragraph and a picture is often enough);
@@ -143,3 +159,5 @@ Depth has no word limit; padding does. Every paragraph must move understanding f
 - a formula followed by one sentence that labels its symbols.
 
 When you see these, split the paragraph or give the idea its own section.
+
+**Compressed derivations are the same failure in mathematical form.** "Expand (X₁ + X₂ − μ₁ − μ₂)² and take expectations", "the same argument gives", "similarly", "it follows that", "a short calculation shows" each replace steps the student needs. If the result is part of what the lesson teaches, write the steps out with their rules (`math-teaching.md`, the derivation standard); if it isn't, cite it as a named fact. The phrase is acceptable only when the steps follow immediately on the page.

@@ -207,7 +207,8 @@ explain-like-a-professor/
 │   └── modes.md                 goal × depth: triggers, prefixes, output shapes
 ├── templates/html-lesson/       design system v3 + runtime (book typography, quiet figures, TOC, KaTeX, step-by-step derivations, SVG plotting, handles, tweens, play/step, self-tests)
 ├── scripts/check_html.py        headless-browser verification: JS errors, math, widget self-tests, overflow, screenshots, prose lint
-├── scripts/lint_prose.py        flags references to slides/notes, machine-writing tells, messy numbers, figures without an insight, legend-style captions
+├── scripts/lint_prose.py        flags references to slides/notes, machine-writing tells, figurative and vague language, compressed derivations, terms used before definition, messy numbers, figures without an insight, legend-style captions
+├── scripts/claim_audit.py       extracts every checkable claim, exercise answer and figure insight into a ledger to verify before delivery
 ├── scripts/figure_review.py     screenshots every figure alone, in each of its states, for a visual review
 ├── scripts/nice_numbers.py      builds and checks hand-friendly numbers: integer eigenpairs, exact data sets, Bayes counts, the wrong-method test
 ├── examples/                    style-calibration sessions

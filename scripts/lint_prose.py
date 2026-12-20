@@ -8,6 +8,10 @@ Reports:
   FAIL  references to the source material in the body text ("slide 20", "your notes", "the document", "line 42")
   warn  machine-writing tells (stock phrases, recap closers, em-dash density, bold density)
   warn  words that hide assumed knowledge ("clearly", "obviously", "it is easy to see")
+  warn  figurative language standing in for a literal statement ("errors have an address", "magic", "the model wants") (references/voice.md §0)
+  warn  vague quantities in sentences that contain no number ("much better", "quickly", "most of") (references/voice.md §0)
+  warn  compressed derivations: phrases that replace steps ("expand and take expectations", "the same argument", "it follows") (references/math-teaching.md)
+  warn  terms used before they are defined: a bold (defining) term that already appeared earlier in the prose
   warn  messy numbers in worked text: decimals with 5+ significant digits that a student would have to carry (references/numbers.md)
   HTML lessons only:
   warn  figures without a data-insight (the one sentence the picture must make visible); no figure count is enforced:
@@ -41,6 +45,28 @@ TELLS = [
 ]
 ASSUMED = [r"\bclearly\b", r"\bobviously\b", r"\btrivial(?:ly)?\b", r"\bit is (?:easy|straightforward) to (?:see|show|verify)\b", r"\bof course\b",
            r"\bwell[- ]known\b", r"\bit (?:can be|is easily) shown\b", r"\bafter (?:some|a little) (?:algebra|simplification|manipulation)\b"]
+FIGURATIVE = [
+    r"\bmagic(?:al|ally)?\b", r"\bfor free\b", r"\bsneak(?:s|y|ily)?\b", r"\bsecret(?: sauce)?\b", r"\bsuperpower\b", r"\brecipe\b",
+    r"\barmy\b", r"\bwisdom of (?:the )?crowds?\b", r"\bwhisper(?:s|ing)?\b", r"\bshout(?:s|ing)?\b", r"\bnervous\b", r"\bstubborn\b",
+    r"\b(?:the|a|each|every) (?:model|learner|tree|classifier|network|algorithm|ensemble|optimi[sz]er) (?:wants|thinks|believes|knows|likes|hates|cares|worries|panics|is afraid|gets confused|feels)\b",
+    r"\btug[- ]of[- ]war\b", r"\b(?:battle|fight)s?\b", r"\bmist\b", r"\bfog\b", r"\bhave an address\b|\bhas an address\b", r"\bheavy lifting\b",
+    r"\bsweet spot\b", r"\bholy grail\b", r"\bsilver bullet\b", r"\bunder the hood\b", r"\bbehind the scenes\b", r"\bat play\b",
+    r"\bdouble[- ]edged\b", r"\bchas(?:e|es|ed|ing)\b", r"\bhaunt(?:s|ed)?\b", r"\blurk(?:s|ing)?\b", r"\bhid(?:e|es|ing)\b(?! (?:layer|unit|state))",
+    r"\blives? (?:in|on)\b", r"\bjump(?:s|ing)? around\b", r"\bwiggl(?:e|es|ing)\b", r"\bzoo\b", r"\btoolbox\b", r"\bspotlight\b",
+    r"\bplays? (?:nicely|well) with\b", r"\bbrings? (?:to the table|nothing new)\b", r"\bthe (?:whole|real) story\b", r"\bmagic number\b",
+]
+VAGUE = [
+    r"\ba lot\b", r"\blots of\b", r"\btons of\b", r"\b(?:much|far|way) (?:better|worse|smaller|larger|bigger|faster|slower|more|less|lower|higher)\b",
+    r"\b(?:significantly|dramatically|drastically|hugely|massively|vastly|substantially|considerably)\b", r"\b(?:quickly|rapidly|slowly)\b",
+    r"\bmost of\b", r"\bmany times\b", r"\bthe bulk of\b", r"\b(?:tiny|huge|enormous|negligible)\b", r"\bbarely\b",
+    r"\b(?:almost always|almost never|usually|typically|in practice)\b",
+]
+COMPRESSED = [
+    r"\bexpand (?:and|then)\b", r"\btak(?:e|ing) expectations\b", r"\bthe same (?:argument|expansion|calculation|computation|reasoning|steps|algebra|trick)\b",
+    r"\b(?:similarly|analogously|likewise)\b", r"\bit follows (?:that|from)\b", r"\bone can (?:show|check|verify|prove)\b", r"\bcan be (?:shown|proved|proven|derived)\b",
+    r"\ba (?:short|simple|little|quick) (?:calculation|computation|algebra|derivation)\b", r"\bstraightforward(?:ly)?\b", r"\bby symmetry\b",
+    r"\bstandard (?:argument|result|calculation|manipulation)\b", r"\broutine (?:calculation|algebra|check)\b", r"\bwe omit\b", r"\bdetails (?:are )?omitted\b", r"\bin the usual way\b",
+]
 LEGEND = r"\b(?:blue|red|orange|amber|green|purple|teal|grey|gray|black|dashed|dotted|solid|thick|thin|shaded|faint)\b\s+(?:line|lines|curve|curves|dot|dots|arrow|arrows|region|area|band|points?|circle|ellipse|bars?|path)\b"
 
 class Text(HTMLParser):
@@ -48,7 +74,7 @@ class Text(HTMLParser):
     SKIP = {"script", "style", "code", "pre", "svg", "nav", "head"}
     def __init__(self):
         super().__init__(); self.prose = []; self.stack = []; self.figs = []; self.fig = None; self.h2 = 0; self.cap = None
-        self.sections = [0]; self.bold = 0; self.skip_depth = 0
+        self.sections = [0]; self.bold = 0; self.skip_depth = 0; self.pos = 0; self.in_bold = 0; self.terms = []; self.plain = []
     def handle_starttag(self, tag, attrs):
         a = dict(attrs); cls = (a.get("class") or "").split()
         if tag in ("meta", "link", "br", "img", "input", "hr"): return
@@ -63,10 +89,11 @@ class Text(HTMLParser):
             if tag == "ol" and "try" in cls: self.fig["try"] = True
             if "stat" in cls: self.fig["tiles"] += 1
             if tag == "small": self.fig["small"] += 1
-        if tag in ("b", "strong") and self.fig is None and not self.skip_depth: self.bold += 1
+        if tag in ("b", "strong") and self.fig is None and not self.skip_depth: self.bold += 1; self.in_bold += 1; self.terms.append([len(" ".join(self.plain)), ""])
     def handle_endtag(self, tag):
         while self.stack:
             t = self.stack.pop()
+            if t in ("b", "strong") and self.in_bold: self.in_bold -= 1
             if t in self.SKIP: self.skip_depth = max(0, self.skip_depth - 1)
             if t == "figcaption" and self.cap is not None: self.fig["cap"] = " ".join(self.cap); self.cap = None
             if t == "figure" and self.fig is not None: self.figs.append(self.fig); self.fig = None
@@ -77,16 +104,20 @@ class Text(HTMLParser):
             if self.cap is not None: self.cap.append(d)
             elif d.strip(): self.fig["side_text"] += " " + d
             return
-        self.prose.append(d)
+        if self.in_bold and self.terms: self.terms[-1][1] += d
+        self.prose.append(d); self.pos += len(d) + 1
+        if not any(t in ("h1", "h2", "h3", "h4", "title", "a", "summary") for t in self.stack): self.plain.append(d)
 
 def strip_math(t):
     t = re.sub(r"\$\$.*?\$\$", " ", t, flags=re.S); t = re.sub(r"\$[^$\n]{1,200}\$", " ", t)
     return re.sub(r"\\\[.*?\\\]|\\\(.*?\\\)", " ", t, flags=re.S)
 
 def load(path: Path):
-    raw = path.read_text(encoding="utf-8", errors="replace"); figs = None; h2 = 0; sections = []; bold = None
+    global TERMS
+    raw = path.read_text(encoding="utf-8", errors="replace"); figs = None; h2 = 0; sections = []; bold = None; TERMS = []
     if path.suffix in (".html", ".htm"):
         p = Text(); p.feed(raw); text = " ".join(p.prose); figs = p.figs; h2 = p.h2; sections = p.sections; bold = p.bold
+        plain = " ".join(p.plain); TERMS = [(strip_math(plain[:o]), t.strip()) for o, t in p.terms]
     elif path.suffix == ".ipynb":
         nb = json.loads(raw); text = "\n".join("".join(c.get("source", "")) for c in nb.get("cells", []) if c.get("cell_type") == "markdown")
     else:
@@ -137,6 +168,23 @@ def lint(path: Path):
     if asm:
         print(f"warn  {len(asm)} word(s) that often hide an unexplained step: explain the step or drop the word")
         for h in asm[:6]: print("        " + h)
+    fig = hits(FIGURATIVE, text)
+    if fig:
+        print(f"warn  {len(fig)} figurative phrase(s): say literally what happens, with the numbers if there are any; an analogy is allowed only when labelled and followed at once by the literal statement (references/voice.md §0)")
+        for h in fig[:12]: print("        " + h)
+    else: print("ok    no figurative stand-ins found")
+    vg = vague_hits(text)
+    if vg:
+        print(f"warn  {len(vg)} vague quantity(ies) in sentences with no number: replace with the measured value or the exact condition, or say why none exists (references/voice.md §0)")
+        for h in vg[:12]: print("        " + h)
+    cp = hits(COMPRESSED, text)
+    if cp:
+        print(f"warn  {len(cp)} phrase(s) that may stand in for derivation steps: write the steps out, or cite the fact by name; fine only if the steps follow immediately (references/math-teaching.md, derivation standard)")
+        for h in cp[:12]: print("        " + h)
+    early = used_before_defined()
+    if early:
+        print(f"warn  {len(early)} term(s) appear in the prose before the sentence that defines them (in bold): define at first use, or move the definition up")
+        for h in early[:10]: print("        " + h)
     mess = messy_numbers(text + " " + worked_blocks(path))
     if mess:
         print(f"warn  {len(mess)} long decimal(s) in the worked text: build the numbers backwards so every step stays exact, or keep the exact form and round once at the end; ignore for tables of a numerical experiment (references/numbers.md)")
@@ -166,6 +214,27 @@ def lint(path: Path):
     return ok
 
 STRUCTURED = False
+TERMS = []
+
+def vague_hits(text):
+    """Vague quantities only count when their sentence has no number at all: then nothing in the sentence can be checked."""
+    out = []
+    for sent in re.split(r"(?<=[.!?])\s+", text):
+        if re.search(r"\d", sent): continue
+        for pat in VAGUE:
+            m = re.search(pat, sent, flags=re.I)
+            if m: out.append("…" + re.sub(r"\s+", " ", sent.strip())[:160] + "…"); break
+    return out
+
+def used_before_defined():
+    out = []
+    for before, term in TERMS:
+        t = re.sub(r"\s+", " ", term).strip().rstrip(".:,").lower()
+        if len(t) < 4 or len(t.split()) > 4 or re.search(r"\d|checkpoint|problem|exercise|answer|part|step|note|flaw|lab\b|try", t): continue
+        stem = re.escape(t[:-1] if t.endswith("s") else t)
+        m = re.search(r"\b" + stem + r"s?\b", before, flags=re.I)
+        if m: out.append(f"'{term.strip()}' is defined in bold later; first used in: …" + re.sub(r"\s+", " ", before[max(0, m.start() - 50):m.end() + 40]) + "…")
+    return out
 
 if __name__ == "__main__":
     args = sys.argv[1:]

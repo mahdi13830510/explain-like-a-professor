@@ -108,6 +108,14 @@ Never skip a mathematical transition. A derivation is complete when a student ca
 
 Any non-trivial fact used in a step that the student has not seen proved is handled in one of two ways: derived right there (often in a few lines), or stated as a named result with a citation and its hypotheses ("von Neumann's trace inequality: |tr(AᵀB)| ≤ Σᵢ σᵢ(A)σᵢ(B)"). "It is known that" and "by duality" with no further detail are not allowed.
 
+**No step may be replaced by an instruction.** "Expand and take expectations", "by the same argument", "similarly for n variables", "a short calculation gives", "after simplification": each of these hands the derivation back to the student. Write the expansion, line by line, with the rule on each line. For an n-term generalisation, show the general form of the step (every term of the bracket multiplies every term: n² products) and one small case written out in full (n = 3), then check the formula on n = 2 against the case already derived.
+
+**Every rule a step uses is itself shown or cited, including the "small" ones.** Var(cX) = c²Var X, Cov(X, X) = Var X, "independent implies zero covariance", linearity of expectation: each is a step. Give each a one-line reason where it is first used ("cX has mean cμ, so Var(cX) = E[(cX − cμ)²] = c²E[(X − μ)²]"), or state it by name with its hypotheses.
+
+**Every definition the derivation needs comes before the derivation.** If a step uses covariance, the lesson has already said what covariance is, what its sign means for the quantities in the lesson, and how it relates to correlation. A derivation that uses a quantity the student cannot interpret teaches symbol-pushing.
+
+**Check the derived rule on numbers.** After a general identity, give a hand-checkable case where both sides are computed separately (four equally likely outcomes, with exact values), and show the number the likely wrong rule gives (adding only the variances gives 10; the correct answer is 16).
+
 After the derivation, **interpret it**: what does the final inequality or identity say in words, which term dominates when, and which line used which assumption?
 
 Bounds with hidden constants (≲, O(·)) are heuristics unless derived. If you write one, either derive it or label it: "heuristic; the paper's Lemma 7 makes this precise."

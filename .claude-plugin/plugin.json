@@ -1,7 +1,7 @@
 {
   "name": "explain-like-a-professor",
   "displayName": "Explain Like a Professor",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Teaches technical topics like a great professor: problem-first, component by component, every step derived, with clean hand-friendly numbers. Full lessons, exam prep, summaries, every-formula rigor and verified research maps, as interactive HTML, PDFs, slides, notebooks or chat.",
   "author": {
     "name": "Mahdi Dolati",
